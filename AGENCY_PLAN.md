@@ -2,7 +2,7 @@
 
 **Agency type:** SEO agency. We crawl a client's website, find what keeps it out of search, write the fixes and the missing content, and report every day.
 
-**Demo client:** Night Heron Coffee, a fictional late-night cafe with a five-page website. The site contains deliberate SEO mistakes so that the results can be checked.
+**Demo client:** Night Heron Coffee, a fictional late-night cafe with a five-page website. Its first version contained deliberate SEO mistakes so that the results could be checked.
 
 | # | Employee | Task in this agency | Input | Output |
 |---|---|---|---|---|

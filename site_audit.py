@@ -163,11 +163,11 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
         pass
 
 
-def audit(url=""):
-    """Audits url, or serves docs/ on this computer and audits that."""
+def audit(url="", folder="docs"):
+    """Audits url, or serves a project folder on this computer and audits that."""
     if url:
         return {**crawl(url), "measured_on": "published site"}
-    handler = functools.partial(Quiet, directory=str(ROOT / "docs"))
+    handler = functools.partial(Quiet, directory=str(ROOT / folder))
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:

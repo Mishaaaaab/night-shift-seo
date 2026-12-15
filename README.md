@@ -2,7 +2,20 @@
 
 An SEO agency staffed by eight AI agents. Seven do the work, the Project Manager audits them, logs a Google Sheet and sends a daily email. The plan is in [AGENCY_PLAN.md](AGENCY_PLAN.md).
 
-The demo client, Night Heron Coffee, is fictional. Its website in `docs/` contains deliberate SEO mistakes. The inbox and leads in `data/` are sample data.
+The demo client, Night Heron Coffee, is fictional. The inbox and leads in `data/` are sample data.
+
+## Before and after
+
+The cafe's first website had deliberate SEO mistakes. The agents found them and wrote fixes. A person asked for the fixes, and Claude Code applied them.
+
+| | Before | After |
+|---|---|---|
+| Score from our own crawler | 61 / 100 | 100 / 100 |
+| Issues | 27 | 0 |
+| Pages | 5 | 7 |
+| Files | `tests/original-site/` | `docs/` ([live](https://mishaaaaab.github.io/night-shift-seo/)) |
+
+The score counts the 14 page checks in `site_audit.py`. It is not a Google score and does not predict rankings.
 
 ## How it works
 
@@ -18,7 +31,7 @@ site_audit.py ──> 7 agents ──> Project Manager ──> ledger.csv ──
 | `site_audit.py` | Crawls the site and scores every page |
 | `run_agency.py` | Runs the agents and logs the results |
 | `google/Code.gs` | Receives the rows and sends the email |
-| `reports/` | One folder per day |
+| `reports/` | One folder per day, plus the reports from before the fixes |
 
 ## Setup
 
@@ -56,4 +69,4 @@ Other commands:
 - `python site_audit.py` shows only the crawl
 - `python run_agency.py --only technical-auditor` runs one agent
 - `python run_agency.py --no-send` runs everything without Google
-- `python -m unittest discover tests` checks that the crawler finds every planted mistake
+- `python -m unittest discover tests` checks the crawler on the original site and confirms that the fixed site is clean
