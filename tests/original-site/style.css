@@ -1,0 +1,33 @@
+:root{--ink:#1c2938;--wing:#5d7285;--mist:#e6ebee;--belly:#fbfcfc;--leg:#f0c02e;--line:#c6d0d7}
+*{box-sizing:border-box}
+body{margin:0;font:18px/1.6 Figtree,system-ui,sans-serif;color:var(--ink);background:var(--belly)}
+a{color:inherit;text-underline-offset:.2em}
+a:focus-visible{outline:3px solid var(--leg);outline-offset:3px}
+img{display:block;max-width:100%;height:auto}
+h1,h2,.display{font-family:"Bricolage Grotesque",Figtree,sans-serif;line-height:1.08;letter-spacing:-.02em;text-wrap:balance;margin:0 0 1rem}
+h1,.display{font-size:clamp(2.4rem,6vw,4.4rem);font-weight:700}
+h2{font-size:clamp(1.5rem,3vw,2.1rem);font-weight:650}
+p{max-width:62ch;margin:0 0 1rem}
+.wrap{max-width:1100px;margin:0 auto;padding:0 24px}
+header{background:var(--ink);color:var(--belly)}
+header .wrap{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center;padding-block:18px}
+header a{text-decoration:none}
+header a:hover{text-decoration:underline}
+.brand{font:700 1.2rem "Bricolage Grotesque",sans-serif;margin-right:auto}
+.hero{background:var(--ink);color:var(--belly)}
+.hero .wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:end;padding-top:64px}
+.hero-text{padding-bottom:72px}
+.button{display:inline-block;background:var(--leg);color:var(--ink);font-weight:650;padding:.7em 1.2em;border-radius:4px;text-decoration:none}
+.button:hover{background:#ffd450}
+section{padding:64px 0}
+.mist{background:var(--mist)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:48px}
+.drinks{display:grid;grid-template-columns:repeat(3,1fr);gap:32px;margin-bottom:56px}
+.drinks img{width:100%;background:var(--mist);margin-bottom:14px}
+table{width:100%;border-collapse:collapse}
+td{padding:.7em 0;border-bottom:1px solid var(--line);vertical-align:top}
+td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+main.page{padding:64px 0}
+footer{background:var(--mist);padding:32px 0;font-size:.9rem}
+footer p{margin:0}
+@media(max-width:720px){.hero .wrap,.cols,.drinks{grid-template-columns:1fr}.hero-text{padding-bottom:16px}section,main.page{padding:44px 0}}

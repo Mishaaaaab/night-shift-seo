@@ -1,0 +1,205 @@
+{
+  "site": "https://mishaaaaab.github.io/night-shift-seo/",
+  "site_score": 61,
+  "issue_count": 27,
+  "site_issues": [
+    {
+      "code": "missing_sitemap",
+      "detail": "sitemap.xml not found"
+    }
+  ],
+  "scoring": "Page score is 100 minus the weights of its issues. Site score is the average. The sitemap is reported but does not change the score.",
+  "pages": [
+    {
+      "page": "index.html",
+      "score": 69,
+      "title": "Night Heron Coffee",
+      "description": "",
+      "words": 141,
+      "html_bytes": 1864,
+      "load_ms": 98,
+      "issues": [
+        {
+          "code": "duplicate_title",
+          "detail": "Night Heron Coffee",
+          "weight": 10
+        },
+        {
+          "code": "missing_description",
+          "detail": "",
+          "weight": 10
+        },
+        {
+          "code": "image_without_alt",
+          "detail": "img/hero.svg",
+          "weight": 5
+        },
+        {
+          "code": "missing_canonical",
+          "detail": "",
+          "weight": 3
+        },
+        {
+          "code": "missing_structured_data",
+          "detail": "",
+          "weight": 3
+        }
+      ],
+      "text": "Coffee for people who are still up We open at five in the afternoon and pour until two in the morning. Filter, cold brew and a decaf that tastes like somebody cared. See the menu A quiet room after dark Most cafes close when the evening starts. We built this one for night-shift nurses, students before an exam and anyone who would rather talk over a cup than over a bar. Long tables, working sockets There are thirty seats, a socket at every second one and no time limit. Music stays low enough to read by. After midnight we switch the big lights off and leave the lamps on. Try it at home Our cold brew takes a jar, a spoon and sixteen hours of doing nothing. We wrote down exactly how we make it. Read the cold brew guide"
+    },
+    {
+      "page": "menu.html",
+      "score": 69,
+      "title": "Night Heron Coffee",
+      "description": "Night filter, sixteen-hour cold brew, proper decaf and cardamom buns, served from 5 pm to 2 am at Night Heron Coffee.",
+      "words": 71,
+      "html_bytes": 1774,
+      "load_ms": 48,
+      "issues": [
+        {
+          "code": "duplicate_title",
+          "detail": "Night Heron Coffee",
+          "weight": 10
+        },
+        {
+          "code": "image_without_alt",
+          "detail": "img/filter.svg",
+          "weight": 5
+        },
+        {
+          "code": "image_without_alt",
+          "detail": "img/cold-brew.svg",
+          "weight": 5
+        },
+        {
+          "code": "image_without_alt",
+          "detail": "img/decaf.svg",
+          "weight": 5
+        },
+        {
+          "code": "missing_canonical",
+          "detail": "",
+          "weight": 3
+        },
+        {
+          "code": "missing_structured_data",
+          "detail": "",
+          "weight": 3
+        }
+      ],
+      "text": "Menu Night filter A clean, light roast brewed by the cup. Takes four minutes. Sixteen-hour cold brew Steeped overnight, served over one large handful of ice. Proper decaf For the third cup, when you do plan to sleep. Night filter $4.00 Sixteen-hour cold brew $4.50 Proper decaf $4.00 Flat white $4.50 Oat cocoa $5.00 Cardamom bun $3.50 Toast with salted butter $3.00"
+    },
+    {
+      "page": "about.html",
+      "score": 74,
+      "title": "About the cafe | Night Heron Coffee",
+      "description": "Night Heron Coffee is a small late-night cafe with long tables, low music and lamps left on after midnight.",
+      "words": 17,
+      "html_bytes": 1077,
+      "load_ms": 1061,
+      "issues": [
+        {
+          "code": "missing_h1",
+          "detail": "",
+          "weight": 10
+        },
+        {
+          "code": "missing_canonical",
+          "detail": "",
+          "weight": 3
+        },
+        {
+          "code": "missing_structured_data",
+          "detail": "",
+          "weight": 3
+        },
+        {
+          "code": "thin_content",
+          "detail": "17 words",
+          "weight": 10
+        }
+      ],
+      "text": "About us Night Heron is a small late-night cafe. We like quiet rooms and good coffee."
+    },
+    {
+      "page": "cold-brew-at-home.html",
+      "score": 59,
+      "title": "How to Make Really Good Cold Brew Coffee at Home With Just a Jar, a Spoon and Some Patience",
+      "description": "",
+      "words": 214,
+      "html_bytes": 2091,
+      "load_ms": 49,
+      "issues": [
+        {
+          "code": "long_title",
+          "detail": "91 characters",
+          "weight": 5
+        },
+        {
+          "code": "missing_description",
+          "detail": "",
+          "weight": 10
+        },
+        {
+          "code": "multiple_h1",
+          "detail": "2 h1 headings",
+          "weight": 5
+        },
+        {
+          "code": "missing_canonical",
+          "detail": "",
+          "weight": 3
+        },
+        {
+          "code": "missing_structured_data",
+          "detail": "",
+          "weight": 3
+        },
+        {
+          "code": "broken_link",
+          "detail": "grinder-guide.html returns 404",
+          "weight": 15
+        }
+      ],
+      "text": "Cold brew at home Cold brew is the most forgiving coffee there is. You do not need a machine, a scale with a timer or a steady hand. You need time, and most of that time you are asleep. What you need Take 100 grams of coarsely ground coffee, 800 grams of cold water, a clean one-litre jar and a paper filter. Coarse means the grounds look like sea salt. If they look like sand, the cup will be bitter and the filter will clog. Our grinder guide shows the right setting. The method Put the coffee in the jar, pour in the water and stir until no dry patches are left. Close the lid and leave the jar in the fridge for sixteen hours. Less than twelve tastes thin. More than twenty tastes woody. Strain it through the paper filter into a second jar. Do not squeeze the filter, because that pushes the bitter dust through. What you have now is a concentrate. How to serve it Mix one part concentrate with one part cold water, then add ice. With milk, skip the water. The concentrate keeps for five days in a closed jar in the fridge. If you would rather have us do it, it is on our menu every night."
+    },
+    {
+      "page": "contacts.html",
+      "score": 34,
+      "title": "Find us | Night Heron Coffee",
+      "description": "Address, opening hours and phone number for Night Heron Coffee, the late-night cafe on Lantern Street.",
+      "words": 69,
+      "html_bytes": 1399,
+      "load_ms": 48,
+      "issues": [
+        {
+          "code": "noindex",
+          "detail": "The robots meta tag in the HTML tells search engines not to show this page",
+          "weight": 40
+        },
+        {
+          "code": "missing_viewport",
+          "detail": "",
+          "weight": 15
+        },
+        {
+          "code": "missing_lang",
+          "detail": "",
+          "weight": 5
+        },
+        {
+          "code": "missing_canonical",
+          "detail": "",
+          "weight": 3
+        },
+        {
+          "code": "missing_structured_data",
+          "detail": "",
+          "weight": 3
+        }
+      ],
+      "text": "Find us Address 14 Lantern Street Harbour Quarter The door is on the canal side, under the yellow lamp. The nearest tram stop is Lantern Bridge, two minutes on foot. Hours Every day, 5 pm to 2 am Call 555-0142 or write to hello@nightheron.example . We keep one long table for groups of up to ten, so tell us a day ahead if you are bringing everyone."
+    }
+  ],
+  "measured_on": "published site"
+}

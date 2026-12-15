@@ -1,7 +1,6 @@
-"""Checks that the crawler finds every mistake planted in the demo site.
+"""Checks the crawler on the original site with its planted mistakes, and that the fixed site is clean.
 
 Run: python -m unittest discover tests
-It describes the original site, so it stops passing once the site is fixed.
 """
 import pathlib
 import sys
@@ -22,10 +21,15 @@ PLANTED = {
 
 class PlantedMistakes(unittest.TestCase):
     def test_crawler_finds_exactly_the_planted_mistakes(self):
-        data = audit()
+        data = audit(folder="tests/original-site")
         found = {p["page"]: sorted(i["code"] for i in p["issues"]) for p in data["pages"]}
         self.assertEqual(found, {k: sorted(v + EVERYWHERE) for k, v in PLANTED.items()})
         self.assertEqual([i["code"] for i in data["site_issues"]], ["missing_sitemap"])
+
+    def test_fixed_site_has_no_issues(self):
+        data = audit()
+        self.assertEqual([(p["page"], p["issues"]) for p in data["pages"] if p["issues"]], [])
+        self.assertEqual((data["issue_count"], data["site_score"]), (0, 100))
 
 
 if __name__ == "__main__":
