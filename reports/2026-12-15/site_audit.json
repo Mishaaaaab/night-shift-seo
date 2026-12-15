@@ -1,204 +1,86 @@
 {
   "site": "https://mishaaaaab.github.io/night-shift-seo/",
-  "site_score": 61,
-  "issue_count": 27,
-  "site_issues": [
-    {
-      "code": "missing_sitemap",
-      "detail": "sitemap.xml not found"
-    }
-  ],
+  "site_score": 100,
+  "issue_count": 0,
+  "site_issues": [],
   "scoring": "Page score is 100 minus the weights of its issues. Site score is the average. The sitemap is reported but does not change the score.",
   "pages": [
     {
       "page": "index.html",
-      "score": 69,
-      "title": "Night Heron Coffee",
-      "description": "",
-      "words": 141,
-      "html_bytes": 1864,
-      "load_ms": 98,
-      "issues": [
-        {
-          "code": "duplicate_title",
-          "detail": "Night Heron Coffee",
-          "weight": 10
-        },
-        {
-          "code": "missing_description",
-          "detail": "",
-          "weight": 10
-        },
-        {
-          "code": "image_without_alt",
-          "detail": "img/hero.svg",
-          "weight": 5
-        },
-        {
-          "code": "missing_canonical",
-          "detail": "",
-          "weight": 3
-        },
-        {
-          "code": "missing_structured_data",
-          "detail": "",
-          "weight": 3
-        }
-      ],
-      "text": "Coffee for people who are still up We open at five in the afternoon and pour until two in the morning. Filter, cold brew and a decaf that tastes like somebody cared. See the menu A quiet room after dark Most cafes close when the evening starts. We built this one for night-shift nurses, students before an exam and anyone who would rather talk over a cup than over a bar. Long tables, working sockets There are thirty seats, a socket at every second one and no time limit. Music stays low enough to read by. After midnight we switch the big lights off and leave the lamps on. Try it at home Our cold brew takes a jar, a spoon and sixteen hours of doing nothing. We wrote down exactly how we make it. Read the cold brew guide"
+      "score": 100,
+      "title": "Late-Night Coffee, Open 5 pm to 2 am | Night Heron Coffee",
+      "description": "A quiet late-night cafe in Harbour Quarter. Open 5 pm to 2 am, thirty seats, no time limit, low music and lamps left on after midnight.",
+      "words": 145,
+      "html_bytes": 2919,
+      "load_ms": 111,
+      "issues": [],
+      "text": "Coffee for people who are still up We open at five in the afternoon and pour until two in the morning. Filter, cold brew and a decaf that tastes like somebody cared. See the menu A quiet room after dark Most cafes close when the evening starts. We built this one for night-shift nurses, students before an exam and anyone who would rather talk over a cup than over a bar. Long tables, working sockets There are thirty seats, a socket at every second one and no time limit. Music stays low enough to read by. After midnight we switch the big lights off and leave the lamps on. Working or studying late Try it at home Our cold brew takes a jar, a spoon and sixteen hours of doing nothing. We wrote down exactly how we make it. Read the cold brew guide"
     },
     {
       "page": "menu.html",
-      "score": 69,
-      "title": "Night Heron Coffee",
-      "description": "Night filter, sixteen-hour cold brew, proper decaf and cardamom buns, served from 5 pm to 2 am at Night Heron Coffee.",
+      "score": 100,
+      "title": "Menu: Night Filter, Cold Brew, Decaf | Night Heron Coffee",
+      "description": "Night filter, sixteen-hour cold brew, proper decaf and cardamom buns, from $3.00. Served 5 pm to 2 am at Night Heron Coffee.",
       "words": 71,
-      "html_bytes": 1774,
-      "load_ms": 48,
-      "issues": [
-        {
-          "code": "duplicate_title",
-          "detail": "Night Heron Coffee",
-          "weight": 10
-        },
-        {
-          "code": "image_without_alt",
-          "detail": "img/filter.svg",
-          "weight": 5
-        },
-        {
-          "code": "image_without_alt",
-          "detail": "img/cold-brew.svg",
-          "weight": 5
-        },
-        {
-          "code": "image_without_alt",
-          "detail": "img/decaf.svg",
-          "weight": 5
-        },
-        {
-          "code": "missing_canonical",
-          "detail": "",
-          "weight": 3
-        },
-        {
-          "code": "missing_structured_data",
-          "detail": "",
-          "weight": 3
-        }
-      ],
+      "html_bytes": 2677,
+      "load_ms": 45,
+      "issues": [],
       "text": "Menu Night filter A clean, light roast brewed by the cup. Takes four minutes. Sixteen-hour cold brew Steeped overnight, served over one large handful of ice. Proper decaf For the third cup, when you do plan to sleep. Night filter $4.00 Sixteen-hour cold brew $4.50 Proper decaf $4.00 Flat white $4.50 Oat cocoa $5.00 Cardamom bun $3.50 Toast with salted butter $3.00"
     },
     {
       "page": "about.html",
-      "score": 74,
-      "title": "About the cafe | Night Heron Coffee",
-      "description": "Night Heron Coffee is a small late-night cafe with long tables, low music and lamps left on after midnight.",
-      "words": 17,
-      "html_bytes": 1077,
-      "load_ms": 1061,
-      "issues": [
-        {
-          "code": "missing_h1",
-          "detail": "",
-          "weight": 10
-        },
-        {
-          "code": "missing_canonical",
-          "detail": "",
-          "weight": 3
-        },
-        {
-          "code": "missing_structured_data",
-          "detail": "",
-          "weight": 3
-        },
-        {
-          "code": "thin_content",
-          "detail": "17 words",
-          "weight": 10
-        }
-      ],
-      "text": "About us Night Heron is a small late-night cafe. We like quiet rooms and good coffee."
+      "score": 100,
+      "title": "About the Cafe | Night Heron Coffee",
+      "description": "Night Heron is a small late-night cafe for quiet rooms and good coffee. Open 5 pm to 2 am on Lantern Street.",
+      "words": 115,
+      "html_bytes": 2329,
+      "load_ms": 47,
+      "issues": [],
+      "text": "About Night Heron Coffee Night Heron is a small late-night cafe on Lantern Street in Harbour Quarter. We open at five in the afternoon and pour until two in the morning, every day. We built it for people who are still up: night-shift nurses, students before an exam and anyone who would rather talk over a cup than over a bar. There are thirty seats, a socket at every second one and no time limit. The music stays low. After midnight we switch the big lights off and leave the lamps on. We keep one long table for groups of up to ten. Tell us a day ahead if you are bringing everyone."
     },
     {
       "page": "cold-brew-at-home.html",
-      "score": 59,
-      "title": "How to Make Really Good Cold Brew Coffee at Home With Just a Jar, a Spoon and Some Patience",
-      "description": "",
+      "score": 100,
+      "title": "Cold Brew at Home: Jar, Spoon, 16 Hours",
+      "description": "Make cold brew with a jar, a paper filter and sixteen hours in the fridge. Ratio, method, dilution and storage in one short guide.",
       "words": 214,
-      "html_bytes": 2091,
-      "load_ms": 49,
-      "issues": [
-        {
-          "code": "long_title",
-          "detail": "91 characters",
-          "weight": 5
-        },
-        {
-          "code": "missing_description",
-          "detail": "",
-          "weight": 10
-        },
-        {
-          "code": "multiple_h1",
-          "detail": "2 h1 headings",
-          "weight": 5
-        },
-        {
-          "code": "missing_canonical",
-          "detail": "",
-          "weight": 3
-        },
-        {
-          "code": "missing_structured_data",
-          "detail": "",
-          "weight": 3
-        },
-        {
-          "code": "broken_link",
-          "detail": "grinder-guide.html returns 404",
-          "weight": 15
-        }
-      ],
+      "html_bytes": 2671,
+      "load_ms": 48,
+      "issues": [],
       "text": "Cold brew at home Cold brew is the most forgiving coffee there is. You do not need a machine, a scale with a timer or a steady hand. You need time, and most of that time you are asleep. What you need Take 100 grams of coarsely ground coffee, 800 grams of cold water, a clean one-litre jar and a paper filter. Coarse means the grounds look like sea salt. If they look like sand, the cup will be bitter and the filter will clog. Our grinder guide shows the right setting. The method Put the coffee in the jar, pour in the water and stir until no dry patches are left. Close the lid and leave the jar in the fridge for sixteen hours. Less than twelve tastes thin. More than twenty tastes woody. Strain it through the paper filter into a second jar. Do not squeeze the filter, because that pushes the bitter dust through. What you have now is a concentrate. How to serve it Mix one part concentrate with one part cold water, then add ice. With milk, skip the water. The concentrate keeps for five days in a closed jar in the fridge. If you would rather have us do it, it is on our menu every night."
     },
     {
       "page": "contacts.html",
-      "score": 34,
-      "title": "Find us | Night Heron Coffee",
-      "description": "Address, opening hours and phone number for Night Heron Coffee, the late-night cafe on Lantern Street.",
+      "score": 100,
+      "title": "Find Us: 14 Lantern Street | Night Heron Coffee",
+      "description": "Address, hours and phone for Night Heron Coffee. 14 Lantern Street, Harbour Quarter, open every day 5 pm to 2 am. Two minutes from the tram.",
       "words": 69,
-      "html_bytes": 1399,
-      "load_ms": 48,
-      "issues": [
-        {
-          "code": "noindex",
-          "detail": "The robots meta tag in the HTML tells search engines not to show this page",
-          "weight": 40
-        },
-        {
-          "code": "missing_viewport",
-          "detail": "",
-          "weight": 15
-        },
-        {
-          "code": "missing_lang",
-          "detail": "",
-          "weight": 5
-        },
-        {
-          "code": "missing_canonical",
-          "detail": "",
-          "weight": 3
-        },
-        {
-          "code": "missing_structured_data",
-          "detail": "",
-          "weight": 3
-        }
-      ],
+      "html_bytes": 2228,
+      "load_ms": 47,
+      "issues": [],
       "text": "Find us Address 14 Lantern Street Harbour Quarter The door is on the canal side, under the yellow lamp. The nearest tram stop is Lantern Bridge, two minutes on foot. Hours Every day, 5 pm to 2 am Call 555-0142 or write to hello@nightheron.example . We keep one long table for groups of up to ten, so tell us a day ahead if you are bringing everyone."
+    },
+    {
+      "page": "late-night-study-cafe.html",
+      "score": 100,
+      "title": "A Quiet Cafe to Work or Study Late at Night",
+      "description": "Thirty seats, a socket at every second one, no time limit and low music. How Night Heron Coffee works for late study and work, until 2 am.",
+      "words": 280,
+      "html_bytes": 3043,
+      "load_ms": 88,
+      "issues": [],
+      "text": "A quiet cafe to work or study late at night Most cafes close when the evening starts. That is a poor deal if your best working hours begin after dinner. Night Heron Coffee opens at five in the afternoon and stays open until two in the morning, every day. Seats and sockets There are thirty seats in the room and a socket at every second one, so if you arrive with a laptop you have a fair chance of finding power close by. There is no time limit. Nobody will ask you to move because you have been there since six. We also keep one long table for groups of up to ten. Tell us a day ahead if you are bringing everyone. The details are on our contact page . Noise and light The music stays low enough to read by. After midnight we switch the big lights off and leave the lamps on, which suits late revision or a long piece of writing. What to drink at each hour Early in the evening, the night filter is a clean, light roast brewed by the cup. It takes four minutes and costs $4.00. For a longer session, the sixteen-hour cold brew is $4.50. When you plan to sleep soon, the proper decaf is $4.00. If you need something to eat, there is a cardamom bun for $3.50 and toast with salted butter for $3.00. The full list is on the menu page . Getting here We are at 14 Lantern Street, Harbour Quarter. The door is on the canal side, under the yellow lamp. The nearest tram stop is Lantern Bridge, two minutes on foot."
+    },
+    {
+      "page": "grinder-guide.html",
+      "score": 100,
+      "title": "Coffee Grinder Guide for Cold Brew | Night Heron Coffee",
+      "description": "How coarse to grind coffee for cold brew, how to check the setting by eye and what to change if the cup tastes bitter or thin.",
+      "words": 154,
+      "html_bytes": 2343,
+      "load_ms": 47,
+      "issues": [],
+      "text": "Grinder guide for cold brew Every grinder numbers its settings differently, so the number on the dial will not help you. Look at the grounds instead. What to aim for For cold brew, the grounds should look like coarse sea salt, with pieces you can see and feel one by one. Start near the coarsest setting, grind a spoonful and spread it on white paper. If it looks like sand, go coarser. If the taste is off A bitter, muddy cup or a clogged filter means the grind is too fine. A thin, sour cup means it is too coarse, or the jar came out of the fridge too early. Change one thing at a time, so you know what helped. No grinder at home Ask the shop where you buy your beans to grind them for a French press. That is close to what cold brew needs. Then follow our cold brew recipe ."
     }
   ],
   "measured_on": "published site"

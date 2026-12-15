@@ -1,87 +1,75 @@
 # Night Heron Coffee: Metadata, New Article and About Page
 
-## 1. Metadata for existing pages
+**Note:** The brief says five pages, but the audit lists seven. All seven are covered below. Every fact comes from the site text. Items the client must supply are in [square brackets].
 
-Character counts are in brackets. Titles are at most 60, descriptions at most 155.
+## 1. New titles and meta descriptions
 
-| Page | New title | New meta description |
+| Page | New title (chars) | New meta description (chars) |
 |---|---|---|
-| index.html | Late-Night Coffee, Open 5 pm to 2 am \| Night Heron Coffee [57] | A quiet late-night cafe in Harbour Quarter. Open 5 pm to 2 am, thirty seats, no time limit, low music and lamps left on after midnight. [136] |
-| menu.html | Menu: Night Filter, Cold Brew, Decaf \| Night Heron Coffee [57] | Night filter, sixteen-hour cold brew, proper decaf and cardamom buns, from $3.00. Served 5 pm to 2 am at Night Heron Coffee. [125] |
-| about.html | About the Cafe \| Night Heron Coffee [36] | Night Heron is a small late-night cafe for quiet rooms and good coffee. Open 5 pm to 2 am on Lantern Street. [109] |
-| cold-brew-at-home.html | Cold Brew at Home: Jar, Spoon, 16 Hours [40] | Make cold brew with a jar, a paper filter and sixteen hours in the fridge. Ratio, method, dilution and storage in one short guide. [131] |
-| contacts.html | Find Us: 14 Lantern Street \| Night Heron Coffee [48] | Address, hours and phone for Night Heron Coffee. 14 Lantern Street, Harbour Quarter, open every day 5 pm to 2 am. Two minutes from the tram. [141] |
+| index.html | Late-Night Cafe in Harbour Quarter \| Night Heron Coffee (56) | Night Heron Coffee is a quiet late-night cafe in Harbour Quarter. Open 5 pm to 2 am, thirty seats, no time limit and lamps on after midnight. (141) |
+| menu.html | Late-Night Menu: Filter, Cold Brew, Decaf \| Night Heron (55) | Night filter, sixteen-hour cold brew, proper decaf, flat white, oat cocoa, cardamom buns and toast. Prices $3.00 to $5.00, served 5 pm to 2 am. (143) |
+| about.html | About Night Heron Coffee, a Quiet Cafe on Lantern Street (56) | Night Heron is a small late-night cafe on Lantern Street, Harbour Quarter. Thirty seats, low music, open every day from 5 pm to 2 am. (133) |
+| cold-brew-at-home.html | Cold Brew at Home: Jar, Paper Filter, 16 Hours (46) | Make cold brew with 100 g coarse coffee, 800 g water and a jar. Steep 16 hours in the fridge, strain, dilute and keep it for five days. (135) |
+| contacts.html | Find Us: 14 Lantern Street, Harbour Quarter \| Night Heron (57) | Night Heron Coffee, 14 Lantern Street, Harbour Quarter. Open every day 5 pm to 2 am. Two minutes from Lantern Bridge tram stop. Call 555-0142. (142) |
+| late-night-study-cafe.html | A Quiet Cafe to Study or Work Late, Open to 2 am (47) | Thirty seats, a socket at every second one, no time limit and low music. Study or work at Night Heron Coffee in Harbour Quarter until 2 am. (139) |
+| grinder-guide.html | Grinder Guide: How Coarse to Grind for Cold Brew (48) | Grind coffee as coarse as sea salt for cold brew. How to check the setting by eye, and what to change if the cup is bitter or thin. (130) |
 
-Notes for the client:
-- The old index.html and menu.html titles were both "Night Heron Coffee", so they were duplicates. The new titles are all different.
-- contacts.html carries a noindex tag in its HTML. New metadata will not help until the tag is removed. The Technical Auditor has the details.
-- The new about.html title and description rely only on facts already on the site.
+All titles are 60 characters or fewer and all descriptions are 155 or fewer. The audit scored every current page 100, so these are refinements. The main changes add "Harbour Quarter" to the home page title and put prices and ingredients in the menu description.
 
 ## 2. New article
 
-This fills content gap 1, a "work or study late" page. Wi-Fi is unknown from the crawl, so the article does not mention it except as a placeholder.
+This article fills content gap 2 from the market report, "what to expect after midnight". It is about 400 words including the bracketed notes. Save it as a new page, for example `after-midnight.html`.
 
-**Title (56 characters):** A Quiet Cafe to Work or Study Late at Night
+**Title:** What to Expect at a Late-Night Cafe After Midnight (50 characters)
 
-**Meta description (151 characters):** Thirty seats, a socket at every second one, no time limit and low music. How Night Heron Coffee works for late study and work, until 2 am.
+**Meta description:** What it is like at Night Heron Coffee after midnight: lamps instead of big lights, low music, thirty seats, sockets and coffee until 2 am. (138 characters)
 
 ---
 
-# A Quiet Cafe to Work or Study Late at Night
+# What to Expect at a Late-Night Cafe After Midnight
 
-Most cafes close when the evening starts. That is a poor deal if your best working hours begin after dinner. Night Heron Coffee opens at five in the afternoon and stays open until two in the morning, every day.
+Most cafes are closed by midnight. Night Heron Coffee is open until two in the morning, every day, so here is what the room is like once the evening has turned into night.
+
+## The light
+
+After midnight we switch the big lights off and leave the lamps on. The room gets softer, which suits late revision, a long piece of writing or a conversation that has not finished yet.
+
+## The sound
+
+The music stays low enough to read by, and that is as technical as we get.
 
 ## Seats and sockets
 
-There are thirty seats in the room. A socket sits at every second seat, so if you arrive with a laptop you have a fair chance of finding power close by. There is no time limit. Nobody will ask you to move because you have been there since six.
+There are thirty seats and a socket at every second one, so if you arrive with a laptop you have a fair chance of finding power close by. There is no time limit, and nobody will ask you to move because you have been there since six. We also keep one long table for groups of up to ten. Tell us a day ahead if you are bringing everyone. The full details for working here are in our guide to [a quiet cafe to work or study late at night](late-night-study-cafe.html).
 
-If your group is bigger than a pair, we keep one long table for groups of up to ten. Tell us a day ahead if you are bringing everyone. The details are on our [contact page](contacts.html).
+## What to drink
 
-Wi-Fi: [client to confirm whether Wi-Fi is offered, and the network details].
+Past midnight, the choice depends on how the night is going. The night filter is a clean, light roast brewed by the cup. It takes four minutes and costs $4.00. The sixteen-hour cold brew is steeped overnight, served over one large handful of ice, and costs $4.50. If you plan to sleep soon, the proper decaf is $4.00. For something to eat there is a cardamom bun at $3.50 and toast with salted butter at $3.00. [Client to supply: last order time, if it differs from closing at 2 am.] See the [full menu](menu.html).
 
-## Noise and light
+## Who it suits
 
-The music stays low enough to read by. After midnight we switch the big lights off and leave the lamps on. The room gets quieter as the night goes on, which suits late revision or a long piece of writing.
-
-## What to drink at each hour
-
-Early in the evening, the night filter is a clean, light roast brewed by the cup. It takes four minutes and costs $4.00. For a longer session, the sixteen-hour cold brew is $4.50.
-
-When you plan to sleep soon, the proper decaf is $4.00. If you need something to eat, there is a cardamom bun for $3.50 and toast with salted butter for $3.00. The full list is on the [menu page](menu.html).
+We built the place for night-shift nurses, students before an exam and anyone who would rather talk over a cup than over a bar. Come in after a shift or in the middle of revision. If that is you, midnight is not the end of the evening here. It is the part with the lamps on.
 
 ## Getting here
 
-We are at 14 Lantern Street, Harbour Quarter. The door is on the canal side, under the yellow lamp. The nearest tram stop is Lantern Bridge, two minutes on foot.
-
-## Who this suits
-
-Night-shift nurses coming off a shift, students before an exam and anyone who would rather work in a calm room than a loud one. Bring a charger. We will bring the coffee.
+We are at 14 Lantern Street, Harbour Quarter. Hours are the same every day, 5 pm to 2 am. The door is on the canal side, under the yellow lamp. The nearest tram stop is Lantern Bridge, two minutes on foot. [Client to supply: whether trams run after midnight and the time of the last one.] Call 555-0142 if you are unsure.
 
 ---
 
-Word count of the article body, from the first paragraph to the last line: about 365 words.
+## 3. Replacement About page text (about 117 words)
 
-Internal links used: contacts.html and menu.html.
+> Night Heron is a small cafe at 14 Lantern Street in Harbour Quarter. It opens at five in the afternoon and closes at two in the morning, every day. Most cafes have gone home by then.
+>
+> We made it for people who are still up: night-shift nurses, students before an exam, and anyone who would rather talk over a cup than over a bar.
+>
+> There are thirty seats, a socket at every second one and no time limit. The music stays low. After midnight the big lights go off and the lamps stay on.
+>
+> One long table takes groups of up to ten. Tell us a day ahead. The door is on the canal side, under the yellow lamp.
+>
+> [Client: add an opening year or owner's name only if you want a history line. None is given in the material.]
 
-## 3. Replacement About page text
+## 4. Notes for the client
 
-About 120 words. Items in square brackets must come from the client.
-
----
-
-# About Night Heron Coffee
-
-Night Heron is a small late-night cafe on Lantern Street in Harbour Quarter. We open at five in the afternoon and pour until two in the morning, every day.
-
-We built it for people who are still up: night-shift nurses, students before an exam and anyone who would rather talk over a cup than over a bar. There are thirty seats, a socket at every second one and no time limit. The music stays low. After midnight we switch the big lights off and leave the lamps on.
-
-We keep one long table for groups of up to ten. Our menu is short: [client to add a sentence on the coffee supplier or roast, if they want one].
-
----
-
-## Open items for the client
-
-- Wi-Fi: availability and network details are unknown.
-- Coffee supplier or roast: unknown, left in brackets.
-- Whether the cafe wants a "since" date or opening story on the About page: unknown. None has been invented.
-- The grinder-guide.html link on the cold brew page returns 404. This is a technical fix, not a copy change.
+- **Wording to keep consistent:** The home page says "Long tables, working sockets". The About, Contacts and study pages describe one long table for groups of up to ten. The new text follows the second version. The client should confirm which is right and correct the home page heading if needed.
+- **To supply:** the last order time, and whether trams run after midnight. Both are in brackets in the article.
+- **Unknown:** search volumes, current rankings and traffic. None were provided, so none are stated.

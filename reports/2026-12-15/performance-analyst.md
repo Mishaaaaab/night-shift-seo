@@ -1,42 +1,39 @@
-# Night Heron Coffee: Metrics and Bottlenecks Report
+# Night Heron Coffee: Site Metrics Report
 
-Site score: **61/100**, with 27 issues (26 on pages, 1 site-wide).
+Load times were measured on the published site (`measured_on`: "published site"), not a local test server. They come from a single crawl, so treat them as one sample, not an average of real visitors.
 
 ## Page metrics
 
 | Page | Score | Issues | Words | Page size | Load time |
 |---|---|---|---|---|---|
-| index.html | 69 | 5 | 141 | 1,864 B | 98 ms |
-| menu.html | 69 | 6 | 71 | 1,774 B | 48 ms |
-| about.html | 74 | 4 | 17 | 1,077 B | 1,061 ms |
-| cold-brew-at-home.html | 59 | 6 | 214 | 2,091 B | 49 ms |
-| contacts.html | 34 | 5 | 69 | 1,399 B | 48 ms |
+| index.html | 100 | 0 | 145 | 2,919 B | 111 ms |
+| menu.html | 100 | 0 | 71 | 2,677 B | 45 ms |
+| about.html | 100 | 0 | 115 | 2,329 B | 47 ms |
+| cold-brew-at-home.html | 100 | 0 | 214 | 2,671 B | 48 ms |
+| contacts.html | 100 | 0 | 69 | 2,228 B | 47 ms |
+| late-night-study-cafe.html | 100 | 0 | 280 | 3,043 B | 88 ms |
+| grinder-guide.html | 100 | 0 | 154 | 2,343 B | 47 ms |
 
-Load times come from the published site, not a local test server. They are still a single crawl measurement from an unknown location, so treat them as indicative only.
+Site score: 100, with 0 issues.
 
 ## Three biggest bottlenecks
 
-1. **contacts.html is noindex.** This single issue has a weight of 40, and the page scores 34, the lowest on the site. The page holds the address, hours and phone number, which local search needs.
-2. **about.html loads in 1,061 ms**, against 48–98 ms on the other pages. That is roughly 11–22 times slower. It is also the smallest file (1,077 B), so size is not the cause. The cause is unknown. The page has only 17 words as well.
-3. **The broken link on cold-brew-at-home.html.** grinder-guide.html returns 404, with a weight of 15. It is the heaviest issue on a page that scores 59.
+Nothing is a real bottleneck. These are only the weakest points in the data:
 
-## Three fixes that raise the site score most
+1. **Home page load time:** 111 ms, more than double the 45–48 ms of most pages.
+2. **Study page load time:** 88 ms, also well above the typical 45–48 ms. It is the largest page at 3,043 B and 280 words.
+3. **Thin content on key pages:** menu.html (71 words) and contacts.html (69 words) are the shortest pages. Contacts matters for local search. The crawl sets no word-count threshold, so this is an observation, not a flagged issue.
 
-Site score is the average of the page scores, so each fix adds (total weight removed ÷ 5) points.
+## Fixes that raise the score most
 
-| Fix | Weight removed | Site score gain |
-|---|---|---|
-| Remove noindex on contacts.html | 40 | +8.0 |
-| Fix duplicate titles (index, menu) | 20 | +4.0 |
-| Add meta descriptions (index, cold-brew) | 20 | +4.0 |
-| Add alt text (4 images) | 20 | +4.0 |
-
-The last three tie. Noindex plus any two of them lifts the score from 61 to **77**. The broken link, viewport, canonical and structured-data fixes are worth +3.0 each. The sitemap does not change the score, but it is still worth adding.
+None. Every page scores 100 and no issue weights apply, so no fix can raise the site score. The weights themselves are not listed in the crawl data, but with 0 issues that does not matter.
 
 ## What cannot be measured yet
 
-- **Traffic and visitors: unknown.** Google Analytics 4 would measure these. Google Search Console would show clicks and impressions from search.
-- **Rankings: unknown.** Search Console reports average position. A rank tracker would follow local queries over time.
-- **Conversions: unknown.** The goal is more evening visitors, so this would need GA4 events on phone clicks and directions links. Google Business Profile would show calls and direction requests.
-- **Real-visitor speed: unknown.** PageSpeed Insights or Search Console's Core Web Vitals report would show it. Neither is available from the crawl data.
-- **Why about.html is slow: unknown.** A repeat crawl would show whether the 1,061 ms is a one-off.
+- **Traffic and evening visits:** unknown. Google Analytics 4 or similar would measure them.
+- **Rankings for local search:** unknown. Google Search Console (queries, positions) would measure them. A rank tracker would cover specific local terms.
+- **Indexing status:** unknown. Search Console's page indexing report would show it.
+- **Local visibility (map listing, calls, direction requests):** unknown. Google Business Profile insights would measure it.
+- **Conversions (visits to the cafe, calls):** unknown. They need GA4 events on the phone number and contact page, plus Business Profile data.
+- **Sitemap, robots rules, canonical tags and structured data:** not in the crawl, so unknown. The scoring note says the sitemap is reported, but the data has no sitemap field.
+- **Page count:** the brief says five pages but the crawl found seven. Confirm with the client.
