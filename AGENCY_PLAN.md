@@ -1,0 +1,24 @@
+# Night Shift SEO: agency plan
+
+**Agency type:** SEO agency. We crawl a client's website, find what keeps it out of search, write the fixes and the missing content, and report every day.
+
+**Demo client:** Night Heron Coffee, a fictional late-night cafe with a five-page website. The site contains deliberate SEO mistakes so that the results can be checked.
+
+| # | Employee | Task in this agency | Input | Output |
+|---|---|---|---|---|
+| 1 | Project Manager | Audits the other seven, logs the Google Sheet, writes the daily email bulletin | All seven reports | `project-manager.md`, ledger rows, email |
+| 2 | Lead Researcher | Studies audience, search intent and competing pages | Client brief, crawl, web search | `lead-researcher.md` |
+| 3 | Content Writer | Writes titles, descriptions and one new article | Page texts, market report | `content-writer.md` |
+| 4 | Performance Analyst | Turns crawl numbers into metrics and bottlenecks | Crawl, technical audit | `performance-analyst.md` |
+| 5 | Campaign Builder | Builds a four-week schedule, social posts and outreach matrix | Research, audit, content | `campaign-builder.md` |
+| 6 | Technical Auditor | Ranks crawl errors and writes ready-to-paste fixes | Crawl | `technical-auditor.md` |
+| 7 | Support Triage | Sorts client messages by urgency and drafts replies | `data/inbox.json`, technical audit | `support-triage.md` |
+| 8 | Outbound Strategist | Scores lead forms and profiles target accounts | `data/leads.csv`, market report | `outbound-strategist.md` |
+
+**Daily flow:** crawl the site → Lead Researcher → Technical Auditor → Performance Analyst → Content Writer → Campaign Builder → Support Triage → Outbound Strategist → Project Manager → Google Sheet → email.
+
+**Ledger columns:** Timestamp, Agent Name, Task Performed, Output Status (Done, Needs review or Failed).
+
+**Human control:** agents only write reports. They do not change the website, send replies or contact leads. A person approves those steps.
+
+**Limits:** the client, its inbox and its leads are sample data. The site has no real visitors, so traffic and rankings are not measured.

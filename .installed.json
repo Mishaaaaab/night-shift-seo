@@ -1,0 +1,117 @@
+{
+  "agency": "Night Shift SEO",
+  "version": "1.0.0",
+  "client": {
+    "name": "Night Heron Coffee",
+    "about": "Fictional late-night cafe, open 5 pm to 2 am. Five-page website. Goal: more evening visitors from local search."
+  },
+  "agents": [
+    {
+      "name": "lead-researcher",
+      "title": "Lead Researcher",
+      "file": ".claude/agents/lead-researcher.md",
+      "task": "Research the niche, competitors and search intent",
+      "inputs": [
+        "site_audit"
+      ],
+      "tools": [
+        "WebSearch",
+        "WebFetch"
+      ],
+      "output": "lead-researcher.md"
+    },
+    {
+      "name": "technical-auditor",
+      "title": "Technical Auditor",
+      "file": ".claude/agents/technical-auditor.md",
+      "task": "Audit the site and write fixes",
+      "inputs": [
+        "site_audit"
+      ],
+      "tools": [],
+      "output": "technical-auditor.md"
+    },
+    {
+      "name": "performance-analyst",
+      "title": "Performance Analyst",
+      "file": ".claude/agents/performance-analyst.md",
+      "task": "Analyse site metrics and bottlenecks",
+      "inputs": [
+        "site_audit",
+        "technical-auditor"
+      ],
+      "tools": [],
+      "output": "performance-analyst.md"
+    },
+    {
+      "name": "content-writer",
+      "title": "Content Writer",
+      "file": ".claude/agents/content-writer.md",
+      "task": "Write metadata and one new article",
+      "inputs": [
+        "site_audit",
+        "lead-researcher"
+      ],
+      "tools": [],
+      "output": "content-writer.md"
+    },
+    {
+      "name": "campaign-builder",
+      "title": "Campaign Builder",
+      "file": ".claude/agents/campaign-builder.md",
+      "task": "Build a four-week campaign plan",
+      "inputs": [
+        "lead-researcher",
+        "technical-auditor",
+        "content-writer"
+      ],
+      "tools": [],
+      "output": "campaign-builder.md"
+    },
+    {
+      "name": "support-triage",
+      "title": "Support Triage",
+      "file": ".claude/agents/support-triage.md",
+      "task": "Sort the inbox and draft replies",
+      "inputs": [
+        "inbox",
+        "technical-auditor"
+      ],
+      "tools": [],
+      "output": "support-triage.md"
+    },
+    {
+      "name": "outbound-strategist",
+      "title": "Outbound Strategist",
+      "file": ".claude/agents/outbound-strategist.md",
+      "task": "Score leads and define target accounts",
+      "inputs": [
+        "leads",
+        "lead-researcher"
+      ],
+      "tools": [],
+      "output": "outbound-strategist.md"
+    },
+    {
+      "name": "project-manager",
+      "title": "Project Manager",
+      "file": ".claude/agents/project-manager.md",
+      "task": "Audit all agents, log the ledger, write the daily bulletin",
+      "inputs": [
+        "lead-researcher",
+        "technical-auditor",
+        "performance-analyst",
+        "content-writer",
+        "campaign-builder",
+        "support-triage",
+        "outbound-strategist"
+      ],
+      "tools": [],
+      "output": "project-manager.md"
+    }
+  ],
+  "integrations": {
+    "ledger": "Google Sheets, through google/Code.gs",
+    "email": "Daily bulletin, through google/Code.gs"
+  }
+}
