@@ -1,33 +1,40 @@
 # Night Heron Coffee: Four-Week Campaign Plan (from 15 Dec 2026)
 
-**Unknowns:** city, domain, Wi-Fi, live site speed, current traffic and rankings. No targets are set because there is no baseline.
+Goal: more evening visitors from local search. Audience size, traffic, rankings and search volumes are all unknown, so the plan sets no numeric targets. Week 1 records a baseline.
 
-## Plan
+## Four-week plan
 
 | Week | Task | Channel | Agent responsible | Result to check |
 |---|---|---|---|---|
-| 1 | P1: remove `noindex` from contacts.html; re-submit in Search Console | Website | Technical auditor | Page is indexable (URL Inspection) |
-| 1 | P2: add viewport and `lang` to contacts.html; apply new unique titles and descriptions; add structured data (fill in `[CITY]` and `[DOMAIN]`, both unknown); fix the grinder-guide.html 404 link | Website | Technical auditor, Content writer | No duplicate titles; the link no longer returns 404; structured data validates |
-| 1 | Fix the about.html H1, publish the new About text, add alt text and canonicals, create and submit sitemap.xml | Website, Search Console | Technical auditor, Content writer | Sitemap accepted; About page has an H1 |
-| 1 | Client confirms Wi-Fi and the city name | Client | Campaign builder | Article gap closed |
-| 2 | Publish the work-and-study article (e.g. work-and-study-at-night.html); link it from index.html and the menu | Website | Content writer | Article indexed; links work |
-| 2 | Post the three social posts, only after the week 1 fixes are live | Social | Campaign builder | Link clicks to the article (baseline unknown) |
-| 3 | Send outreach using the matrix below | Email | Campaign builder | Replies and links received |
-| 3 | Decide whether to write a grinder guide; facts on grind settings are needed first | Website | Lead researcher, Content writer | Decision recorded |
-| 4 | Review indexing, queries and clicks in Search Console; check the cold brew "five days" claim | Search Console | Lead researcher | Contacts page and article appear in results |
+| 1 | **P1:** remove the noindex tag from contacts.html | Website | Technical Auditor | Re-crawl shows contacts.html is indexable |
+| 1 | P2 fixes: viewport on contacts, grinder-guide 404, duplicate titles, missing descriptions, about.html H1, alt text | Website | Technical Auditor | Re-crawl shows these issues cleared |
+| 1 | Publish new titles and descriptions, and the new About text (after the client fills the brackets) | Website | Content Writer | Titles are unique; no brackets left on the live page |
+| 1 | Create sitemap.xml and submit it in Search Console. Add structured data (city still unknown) | Website | Technical Auditor | Sitemap is accepted; contacts.html is listed |
+| 2 | Publish the work-or-study article. Client confirms Wi-Fi first | Website | Content Writer | Page is live, linked from the menu and contact pages, and indexable |
+| 2 | Post 1 and Post 2 | Social | Campaign Builder | Posts are live; record clicks to the article |
+| 3 | Send outreach to the partner types below | Email, in person | Campaign Builder | Count replies and any links or mentions |
+| 3 | Post 3 | Social | Campaign Builder | Post is live; record clicks |
+| 4 | Review: re-crawl, check Search Console for contacts.html and the article, count outreach results | Reporting | Lead Researcher, Technical Auditor | Baseline vs. week 4 for impressions and clicks (both unknown today) |
+| 4 | Plan next content: visit-planning page, expanded cold brew guide | Website | Lead Researcher | Brief agreed with client |
 
 ## Social posts
 
-1. Working after dark? Thirty seats, a socket at every second one, no time limit and low music. Open 5 pm to 2 am. [article link]
-2. Nobody will ask you to move on after an hour. Night filter, then cold brew, then decaf for the third cup. [article link]
-3. After midnight we switch the big lights off and leave the lamps on. Bring the laptop. 14 Lantern Street, Harbour Quarter. [article link]
+1. **Open late?** We are. Night Heron Coffee is open 5 pm to 2 am, every day. Thirty seats, a socket at every second one, no time limit. [article link]
+2. **After a night shift?** Come in for a quiet room, low music and a proper decaf. After midnight the big lights go off and the lamps stay on. [article link]
+3. **Revising late?** Our new guide covers seats, sockets, noise and what to drink at each hour. Find us on Lantern Street, two minutes from the Lantern Bridge tram stop. [article link]
 
 ## Outreach matrix
 
 | Type of partner | Why they would care | What we offer |
 |---|---|---|
-| Hospital or clinic staff groups | Night-shift staff need somewhere open late | A short note on opening hours and decaf options |
-| Universities and student unions | Students need late places to study | The article, and details of the no-time-limit policy |
-| Co-working spaces | Their members may want evening alternatives | Article link and seat and socket details |
-| Local blogs and "open late" guide writers | Their readers look for late options | Facts for a listing: hours, address, tram stop |
-| Neighbourhood or business associations in Harbour Quarter | They promote local venues | Listing details and the group table (up to 10, booked a day ahead) |
+| Local hospitals and care teams | Night-shift staff need somewhere calm and open after a shift | A short note for staff, and the article to share |
+| University and college student groups | Students need late seats and sockets | The article, and the long table for study groups (up to ten) |
+| Local blogs and "best of" list writers | City late-night lists are a common format in the pages we reviewed | Accurate facts: address, hours, seats, sockets |
+| Coworking spaces and remote-work communities | Members want an evening option | The article, and a mention in their member notes |
+| Neighbourhood associations and tram-area businesses | They promote nearby places | Hours, directions and the group table |
+
+## Dependencies and unknowns
+
+- Client must confirm Wi-Fi, the coffee supplier line and the city.
+- The about.html load time (1061 ms) is unexplained.
+- Wait for the P1 fix to be confirmed before promoting anything in weeks 2–3.

@@ -1,5 +1,5 @@
 {
-  "site": "http://127.0.0.1:52302/",
+  "site": "https://mishaaaaab.github.io/night-shift-seo/",
   "site_score": 61,
   "issue_count": 27,
   "site_issues": [
@@ -17,7 +17,7 @@
       "description": "",
       "words": 141,
       "html_bytes": 1864,
-      "load_ms": 127,
+      "load_ms": 98,
       "issues": [
         {
           "code": "duplicate_title",
@@ -54,7 +54,7 @@
       "description": "Night filter, sixteen-hour cold brew, proper decaf and cardamom buns, served from 5 pm to 2 am at Night Heron Coffee.",
       "words": 71,
       "html_bytes": 1774,
-      "load_ms": 5,
+      "load_ms": 48,
       "issues": [
         {
           "code": "duplicate_title",
@@ -96,7 +96,7 @@
       "description": "Night Heron Coffee is a small late-night cafe with long tables, low music and lamps left on after midnight.",
       "words": 17,
       "html_bytes": 1077,
-      "load_ms": 2,
+      "load_ms": 1061,
       "issues": [
         {
           "code": "missing_h1",
@@ -128,7 +128,7 @@
       "description": "",
       "words": 214,
       "html_bytes": 2091,
-      "load_ms": 2,
+      "load_ms": 49,
       "issues": [
         {
           "code": "long_title",
@@ -170,7 +170,7 @@
       "description": "Address, opening hours and phone number for Night Heron Coffee, the late-night cafe on Lantern Street.",
       "words": 69,
       "html_bytes": 1399,
-      "load_ms": 2,
+      "load_ms": 48,
       "issues": [
         {
           "code": "noindex",
@@ -201,5 +201,5 @@
       "text": "Find us Address 14 Lantern Street Harbour Quarter The door is on the canal side, under the yellow lamp. The nearest tram stop is Lantern Bridge, two minutes on foot. Hours Every day, 5 pm to 2 am Call 555-0142 or write to hello@nightheron.example . We keep one long table for groups of up to ten, so tell us a day ahead if you are bringing everyone."
     }
   ],
-  "measured_on": "local test server"
+  "measured_on": "published site"
 }

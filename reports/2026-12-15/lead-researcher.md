@@ -1,62 +1,66 @@
-# Night Heron Coffee: market report (15 Dec 2026)
+# Night Heron Coffee: Market Report (15 Dec 2026)
 
-## 1. Audience groups
-1. **Night-shift workers** (nurses, hospitality and transport staff). They want to know who is open now, nearby, and serving real coffee, including decaf, after normal cafes close.
-2. **Students and remote workers.** They want somewhere quiet with sockets, no time limit and low music. The site already offers 30 seats, a socket at every second seat and no time limit.
-3. **Evening social visitors.** These are people who want to talk over coffee instead of at a bar, and small groups. The site mentions one long table for up to 10, booked a day ahead.
+## 1. Audiences
+1. **Night-shift workers** (nurses and similar). They want a warm, quiet place to go after or before a shift, and a decaf for the late cup. The site names nurses directly.
+2. **Students and remote workers.** They want seats, sockets, no time limit and low music. The site offers 30 seats, a socket at every second seat and no time limit.
+3. **Evening socialisers and groups.** They want somewhere to talk that isn't a bar, and a table for up to ten. This group includes locals and people nearby on foot or by tram.
 
-The city is unknown. The audit gives only "Harbour Quarter, Lantern Street".
+Their size and location data are unknown.
 
 ## 2. Search intents
+These are ideas only. I have no volumes.
 
-| Query (idea) | Intent | Best page |
+| Query | Intent | Best page |
 |---|---|---|
-| coffee shop open late near me | local | contacts.html (currently noindex, so it can't rank) |
-| cafe open until 2 am | local | index.html |
-| late night coffee Harbour Quarter | local | contacts.html (same noindex problem) |
-| cafe with sockets to study at night | commercial | index.html |
+| coffee shop open late near me | local | contacts.html (set to noindex, so it can't be found) |
+| cafe open until 2 am Harbour Quarter | local | contacts.html (same problem) |
+| late night cafe to study with outlets | commercial | index.html (covers sockets; no dedicated page) |
 | quiet cafe to work in the evening | commercial | no page yet |
-| decaf coffee at night | commercial | menu.html |
-| night cafe for groups | local | contacts.html (group-table line only) |
+| cafe for night shift workers | commercial | no page yet |
+| night cafe menu / decaf coffee evening | commercial | menu.html |
 | how to make cold brew at home | informational | cold-brew-at-home.html |
 | cold brew steeping time | informational | cold-brew-at-home.html |
-| coffee grinder setting for cold brew | informational | no page yet (the linked grinder-guide.html returns 404) |
+| cafe for groups, book a long table | local | contacts.html (noindex) |
+| Night Heron Coffee hours | local | contacts.html (noindex) |
 
-## 3. What well-ranking pages have in common
-**Limit:** I could only search. I could not open the pages, so the points below come from search-result summaries and are unverified.
+## 3. What ranking pages share
+Search results varied by city, so I picked two queries.
 
-**"Coffee shop open late near me"**
-- City-specific roundup guides.
-- Named venues with closing times.
-- A warning to check hours before going.
-- The results also suggest late-night options are scarce, which is a chance for a cafe open until 2 am.
-
-**"How to make cold brew at home"**
-- A short equipment list (jar, strainer or filter).
-- Coarse grind.
-- A stated steep time, usually 12 to 24 hours.
-- Dilute 1:1 with water.
-- Storage advice. Sources disagree on how long it keeps, so the client's "five days" claim should be checked.
-
-URLs from the search results (not opened):
-- https://www.theinfatuation.com:443/chicago/guides/coffee-shops-open-late-chicago
+**Query A: late-night coffee shops for study or work.** Opened:
 - https://303magazine.com/2026/08/best-late-night-coffee-shops-denver/
-- https://www.startribune.com/best-coffee-shops-open-late-night-minneapolis-st-paul-twin-cities/601479244
+- https://www.theinfatuation.com/chicago/guides/coffee-shops-open-late-chicago
+- https://dailyhive.com/calgary/late-night-coffee-shops-calgary: **could not be opened (403), so I won't describe it.**
+
+Both opened pages are city lists. They:
+- name a use case in the title or intro (working, studying, getting work done);
+- give an address for each entry;
+- include a short description of the vibe;
+- mention Wi-Fi or outlets in some entries only;
+- give hours either as a labelled field (Denver) or loosely in the text (Chicago).
+
+Denver groups entries by neighbourhood. I didn't see exact dates for Chicago's hours.
+
+**Query B: how to make cold brew at home.** Opened:
 - https://www.loveandlemons.com/cold-brew-coffee/
-- https://www.consumerreports.org/cold-brew-coffee/how-to-make-cold-brew-coffee-without-a-coffee-maker
 - https://www.homegrounds.co/cold-brew-coffee-mason-jar/
+- https://www.consumerreports.org/cold-brew-coffee/how-to-make-cold-brew-coffee-without-a-coffee-maker/: **could not be opened (403), so I won't describe it.**
+
+Both opened pages:
+- state a clear coffee-to-water ratio;
+- give a 12–24 hour steep range;
+- say how long it keeps in the fridge (one week and two weeks);
+- explain how to dilute it;
+- use step photos;
+- include tips, and one has an FAQ.
+
+Ours is 214 words with one recipe (100 g coffee to 800 g water, 16 hours, 5 days). The two pages I opened are longer, with photos, and one has an FAQ.
 
 ## 4. Content gaps
-1. **A findable "open late" page.** contacts.html holds the address, hours and tram stop, but a robots meta tag tells search engines not to show it. Remove that tag first. Then add a title, a viewport tag, structured data and a unique page title. Every page except the About page currently has a missing or duplicate title or an over-long one, so this is a wider fix.
-2. **A study and work page.** Cover sockets, seat count, noise level, the lamps after midnight and the no-time-limit policy. Today this sits in 141 words on the home page, and the About page has only 17 words.
-3. **A grinder guide.** The cold-brew page links to grinder-guide.html, which returns 404. Writing it would fix the broken link and capture grind-setting searches.
+1. **A "work or study late" page.** It would cover sockets, seat count, Wi-Fi (unknown from the crawl), noise and the lamps-after-midnight lighting. It would match the Denver and Chicago list pages.
+2. **A visit-planning page.** It would cover how to find the door on the canal side, the Lantern Bridge tram stop, group booking, and what is open at 1 am. The current contact page is only 69 words.
+3. **An expanded cold brew guide.** It would add an FAQ, step photos, storage and dilution detail, and a working link to the grinder guide.
 
-Other fixes: add a sitemap.xml, a meta description on the home and cold-brew pages, and alt text on all images.
-
-Sources:
-- https://www.theinfatuation.com:443/chicago/guides/coffee-shops-open-late-chicago
-- https://303magazine.com/2026/08/best-late-night-coffee-shops-denver/
-- https://www.startribune.com/best-coffee-shops-open-late-night-minneapolis-st-paul-twin-cities/601479244
-- https://www.loveandlemons.com/cold-brew-coffee/
-- https://www.consumerreports.org/cold-brew-coffee/how-to-make-cold-brew-coffee-without-a-coffee-maker
-- https://www.homegrounds.co/cold-brew-coffee-mason-jar/
+## Technical notes (copied from the crawl, for the Technical Auditor)
+- contacts.html: "The robots meta tag in the HTML tells search engines not to show this page"
+- cold-brew-at-home.html: "grinder-guide.html returns 404"
+- Site: "sitemap.xml not found"
