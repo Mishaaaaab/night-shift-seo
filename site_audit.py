@@ -4,7 +4,9 @@
   python site_audit.py https://...     audits a published site
 """
 import functools
+import http.client
 import http.server
+import ipaddress
 import json
 import pathlib
 import re
@@ -19,6 +21,7 @@ from urllib.parse import urldefrag, urljoin
 
 ROOT = pathlib.Path(__file__).resolve().parent
 MAX_PAGES = 50
+MAX_BYTES = 3_000_000  # of one page
 WEIGHTS = {
     "noindex": 40, "broken_link": 15, "missing_title": 20, "duplicate_title": 10,
     "long_title": 5, "missing_description": 10, "missing_h1": 10, "multiple_h1": 5,
@@ -64,27 +67,51 @@ class Page(HTMLParser):
             self.text.append(data.strip())
 
 
-def fetch(url):
+def public(connection):
+    """A connection that refuses private networks. It looks at the real address, so a redirect cannot get around it."""
+    class Public(connection):
+        def connect(self):
+            super().connect()
+            if not ipaddress.ip_address(self.sock.getpeername()[0].split("%")[0]).is_global:
+                self.close()
+                raise OSError("Only public websites can be checked")
+    return Public
+
+
+class PublicHTTP(urllib.request.HTTPHandler):
+    def http_open(self, request):
+        return self.do_open(public(http.client.HTTPConnection), request)
+
+
+class PublicHTTPS(urllib.request.HTTPSHandler):
+    def https_open(self, request):
+        return self.do_open(public(http.client.HTTPSConnection), request)
+
+
+public_web = urllib.request.build_opener(urllib.request.ProxyHandler({}), PublicHTTP, PublicHTTPS).open
+
+
+def fetch(url, get=urllib.request.urlopen):
     """Returns status (0 when the server cannot be reached), type, body, milliseconds."""
     start = time.perf_counter()
     try:
         request = urllib.request.Request(url, headers={"User-Agent": "seo-agency-audit/1.0"})
-        with urllib.request.urlopen(request, timeout=20) as r:
-            status, kind, body = r.status, r.headers.get_content_type(), r.read()
+        with get(request, timeout=20) as r:
+            status, kind, body = r.status, r.headers.get_content_type(), r.read(MAX_BYTES)
     except urllib.error.HTTPError as e:
         status, kind, body = e.code, "", b""
-    except (urllib.error.URLError, TimeoutError, ConnectionError):
+    except (urllib.error.URLError, http.client.HTTPException, ValueError, OSError):
         status, kind, body = 0, "", b""
     return status, kind, body, round((time.perf_counter() - start) * 1000)
 
 
-def crawl(base):
+def crawl(base, max_pages=MAX_PAGES, get=urllib.request.urlopen):
     base = base if base.endswith("/") else base + "/"
     short = lambda u: u[len(base):] or "index.html"
     queue, seen, pages, broken, linked_from = [base], {base}, {}, {}, {}
-    while queue and len(seen) <= MAX_PAGES:
+    while queue and len(pages) < max_pages:
         url = queue.pop(0)
-        status, kind, body, ms = fetch(url)
+        status, kind, body, ms = fetch(url, get)
         if status != 200:
             broken[url] = status
             continue
@@ -147,7 +174,7 @@ def crawl(base):
             "title": title, "description": p.meta.get("description", ""), "words": words,
             "html_bytes": size, "load_ms": ms, "issues": issues, "text": " ".join(p.text),
         })
-    has_sitemap = fetch(base + "sitemap.xml")[0] == 200
+    has_sitemap = fetch(base + "sitemap.xml", get)[0] == 200
     return {
         "site": base, "site_score": round(sum(r["score"] for r in result) / len(result)),
         "issue_count": sum(len(r["issues"]) for r in result) + (not has_sitemap),
@@ -163,10 +190,10 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
         pass
 
 
-def audit(url="", folder="docs"):
+def audit(url="", folder="docs", max_pages=MAX_PAGES, get=urllib.request.urlopen):
     """Audits url, or serves a project folder on this computer and audits that."""
     if url:
-        return {**crawl(url), "measured_on": "published site"}
+        return {**crawl(url, max_pages, get), "measured_on": "published site"}
     handler = functools.partial(Quiet, directory=str(ROOT / folder))
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()

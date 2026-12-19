@@ -1,7 +1,7 @@
 """Runs the eight agents listed in .installed.json and logs their work.
 
   python run_agency.py                         full daily run
-  python run_agency.py --only support-triage   one agent, without logging
+  python run_agency.py --only client-manager   one agent, without logging
   python run_agency.py --no-send               full run, nothing sent to Google
 """
 import argparse
@@ -42,7 +42,8 @@ def ask_claude(agent, prompt, schema=None):
     program = os.environ.get("CLAUDE_BIN") or shutil.which("claude")
     if not program:
         raise RuntimeError("Claude Code is not installed. See README.md, step 1.")
-    command = [program, "-p", "--agent", agent["name"], "--output-format", "json",
+    who = ["--system-prompt", agent["system"], "--model", "sonnet"] if "system" in agent else ["--agent", agent["name"]]
+    command = [program, "-p", *who, "--output-format", "json",
                "--no-session-persistence", "--strict-mcp-config", "--tools", ",".join(agent["tools"])]
     if agent["tools"]:
         command += ["--allowedTools", ",".join(agent["tools"])]
@@ -95,8 +96,7 @@ def review(manager, agents, client, material, failed):
     return reviews, answer["bulletin"].strip()
 
 
-def write_ledger(rows):
-    path = ROOT / "ledger.csv"
+def write_ledger(rows, path=ROOT / "ledger.csv"):
     is_new = not path.exists()
     with path.open("a", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
@@ -105,18 +105,19 @@ def write_ledger(rows):
         writer.writerows(rows)
 
 
-def send_to_google(rows, bulletin):
+def send_to_google(rows, bulletin, mail=None):
+    """Sends rows for the Sheet, or one email: {"to": address or "owner", "subject": ..., "text": ...}."""
     url, token = os.environ.get("GOOGLE_WEBHOOK_URL"), os.environ.get("GOOGLE_WEBHOOK_TOKEN")
     if not url or not token:
         return False, "not sent, because .env has no Google settings (README.md, step 3)"
-    body = json.dumps({"token": token, "rows": rows, "bulletin": bulletin}).encode()
+    body = json.dumps({"token": token, "rows": rows, "bulletin": bulletin, **({"mail": mail} if mail else {})}).encode()
     request = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(request, timeout=60) as r:
             answer = json.loads(r.read())
     except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
         return False, f"FAILED: {type(e).__name__}. Check the web app address and its access setting"
-    return (True, f"{answer['added']} rows added") if answer.get("ok") else (False, f"FAILED: {answer.get('error')}")
+    return (True, "email sent" if mail else f"{answer['added']} rows added") if answer.get("ok") else (False, f"FAILED: {answer.get('error')}")
 
 
 def main():

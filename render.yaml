@@ -1,0 +1,17 @@
+# Render.com: New > Blueprint > choose this repository. The free plan sleeps after 15 minutes without
+# visitors and forgets new clients and chats at every restart. The demo data comes back by itself.
+services:
+  - type: web
+    runtime: python
+    name: night-shift-seo
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python agency/server.py
+    healthCheckPath: /health
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: AGENCY_DEMO_PASSWORD
+        sync: false
+      - key: AGENCY_MAX_AI_CALLS
+        value: "60"

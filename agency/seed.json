@@ -1,0 +1,40 @@
+{
+  "_note": "Demo accounts for the local version only. The server listens on this computer and nowhere else.",
+  "users": [
+    {"name": "Agency owner", "email": "admin@nightshift.test", "password": "demo-admin", "role": "admin"},
+    {"name": "Nora, cafe owner", "email": "nora@nightheron.test", "password": "demo-client", "role": "client"}
+  ],
+  "client": {
+    "company": "Night Heron Coffee",
+    "website": "https://mishaaaaab.github.io/night-shift-seo/",
+    "plan": "midnight",
+    "about": "Fictional late-night cafe, open every day from 5 pm to 2 am at 14 Lantern Street. Goal: more evening visitors from local search."
+  },
+  "tasks": [
+    {"title": "Audit the website and write fixes", "agent": "technical-auditor", "date": "2026-12-15 18:48:52",
+     "report": "reports/2026-12-15-before-fixes/technical-auditor.md",
+     "brief": "Crawl all pages and list every error with a ready fix.",
+     "note": "27 issues found. All of them have since been fixed on the site."},
+    {"title": "Research customers and search queries", "agent": "lead-researcher", "date": "2026-12-15 18:57:40",
+     "report": "reports/2026-12-15/lead-researcher.md",
+     "brief": "Who comes to a late-night cafe, and what do they type into search?",
+     "note": "Meets the brief."},
+    {"title": "Write page titles, descriptions and one article", "agent": "content-writer", "date": "2026-12-15 18:59:23",
+     "report": "reports/2026-12-15/content-writer.md",
+     "brief": "New titles and descriptions for every page, plus one article.",
+     "note": "Meets the brief."}
+  ],
+  "scores": [
+    {"time": "2026-12-15 18:48:52", "score": 61, "issues": 27, "pages": 5},
+    {"time": "2026-12-15 18:57:40", "score": 100, "issues": 0, "pages": 7},
+    {"time": "2026-12-16 14:35:30", "score": 100, "issues": 0, "pages": 7}
+  ],
+  "posts": [
+    {"in_days": 2, "network": "Instagram", "image": "The room after midnight with only the lamps on",
+     "text": "After midnight we switch the big lights off and leave the lamps on. Here is what the room is like at Night Heron: link in bio."},
+    {"in_days": 5, "network": "Facebook", "image": "A seat next to a socket, with a laptop and a cup",
+     "text": "Thirty seats, a socket at every second one, no time limit. Open until 2 am, every day.\n\nhttps://mishaaaaab.github.io/night-shift-seo/late-night-study-cafe.html"},
+    {"in_days": 9, "network": "Instagram", "image": "A cardamom bun and a cup of decaf on a quiet table",
+     "text": "Finished a late shift? Decaf, a cardamom bun and a quiet table are waiting at 14 Lantern Street."}
+  ]
+}

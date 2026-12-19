@@ -32,7 +32,7 @@ function prepareSheet(book, name, headers) {
   }
 }
 
-/** Receives rows from run_agency.py. */
+/** Receives rows from run_agency.py and emails from the agency server. */
 function doPost(e) {
   const lock = LockService.getScriptLock();
   try {
@@ -40,6 +40,7 @@ function doPost(e) {
     const data = JSON.parse(e.postData.contents);
     const token = PropertiesService.getScriptProperties().getProperty('TOKEN');
     if (!token || data.token !== token) return reply({ ok: false, error: 'Wrong token' });
+    if (data.mail) return reply(sendMail(data.mail));
     if (!Array.isArray(data.rows) || !data.rows.length || data.rows.some(r => !Array.isArray(r) || r.length !== 4)) {
       return reply({ ok: false, error: 'Expected rows with 4 columns' });
     }
@@ -51,6 +52,15 @@ function doPost(e) {
   } finally {
     lock.releaseLock();
   }
+}
+
+/** Sends one email. "owner" is the person who runs this script. Keeps 10 emails of the daily quota for the report. */
+function sendMail(mail) {
+  if (MailApp.getRemainingDailyQuota() <= 10) return { ok: false, error: 'No emails left for today' };
+  const to = mail.to === 'owner' ? Session.getEffectiveUser().getEmail() : String(mail.to);
+  if (!/^[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+$/.test(to)) return { ok: false, error: 'Wrong email address' };
+  MailApp.sendEmail(to, String(mail.subject).slice(0, 150), String(mail.text).slice(0, 5000), { name: 'Night Shift SEO' });
+  return { ok: true };
 }
 
 /** Stores everything as plain text, so nothing can turn into a formula. */

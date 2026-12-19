@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Night Shift SEO: an agency of eight AI employees</title>
+<meta name="description" content="SEO, content and social media by eight AI employees. Every job is logged, and nothing is final until a person approves it.">
+<link rel="icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/">Night Shift <span>SEO</span></a>
+    <a href="#services">Services</a>
+    <a href="#plans">Plans</a>
+    <a href="#team">Team</a>
+    <a class="button lamp" id="enter" href="/login">Sign in</a>
+  </div>
+</header>
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <h1><span>Eight AI employees.</span> <span>A person signs off.</span></h1>
+        <p class="lead">Night Shift SEO fixes your site, writes your content and looks after your social media. Every job is logged, and nothing is final until a person approves it.</p>
+        <form class="check" id="check">
+          <label for="website">Check your website for free</label>
+          <input id="website" name="website" placeholder="example.com" autocomplete="url" required>
+          <button class="button lamp">Check my site</button>
+        </form>
+        <div id="found" aria-live="polite"></div>
+      </div>
+      <div class="board">
+        <h2 id="shift-title">The latest shift</h2>
+        <p>Taken from our own work log, including the jobs that were sent back.</p>
+        <ul id="shift"></ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="services">
+    <div class="wrap">
+      <h2>What we do</h2>
+      <ul class="services" id="service-list"></ul>
+    </div>
+  </section>
+
+  <section class="section white">
+    <div class="wrap">
+      <h2>What happens when you ask for something</h2>
+      <ol class="path">
+        <li><h3>You write in the chat</h3><p>Say what you need in your own words, in your own language.</p></li>
+        <li><h3>A manager makes a task</h3><p>It shows up in your portal with a status.</p></li>
+        <li><h3>A specialist does it</h3><p>The employee reads your site and writes the result.</p></li>
+        <li><h3>The Project Manager checks</h3><p>Invented facts and missing parts are flagged.</p></li>
+        <li><h3>A person approves</h3><p>Only then does the result appear in your portal, where you can rate it.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="section" id="plans">
+    <div class="wrap">
+      <h2>Plans</h2>
+      <p>Change your plan at any time. This is a student project, so no payment is taken.</p>
+      <div class="plans" id="plan-list"></div>
+      <h3 class="more">Small plans for a first try</h3>
+      <div class="plans" id="small-plans"></div>
+    </div>
+  </section>
+
+  <section class="section white" id="team">
+    <div class="wrap">
+      <h2>The team</h2>
+      <p>You talk to two managers. Six more employees work behind them. All eight are AI, and they tell you so when you ask.</p>
+      <div class="crew">
+        <ul class="leads">
+          <li><h3>Client Manager</h3><p>Answers your questions, turns requests into tasks and tells you where each one stands.</p></li>
+          <li><h3>Social Media Manager</h3><p>Plans what to post, writes the drafts and reworks them until you approve.</p></li>
+        </ul>
+        <ul class="others" id="others"></ul>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="foot">
+  <div class="wrap"><p>Night Shift SEO is a student project. The employees are AI agents that run on Claude. Our demo client, Night Heron Coffee, is fictional.</p></div>
+</footer>
+<script type="module" src="site.js"></script>
+</body>
+</html>

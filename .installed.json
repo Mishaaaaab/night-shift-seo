@@ -56,9 +56,9 @@
       "output": "content-writer.md"
     },
     {
-      "name": "campaign-builder",
-      "title": "Campaign Builder",
-      "file": ".claude/agents/campaign-builder.md",
+      "name": "social-media-manager",
+      "title": "Social Media Manager",
+      "file": ".claude/agents/social-media-manager.md",
       "task": "Build a four-week campaign plan",
       "inputs": [
         "lead-researcher",
@@ -66,19 +66,19 @@
         "content-writer"
       ],
       "tools": [],
-      "output": "campaign-builder.md"
+      "output": "social-media-manager.md"
     },
     {
-      "name": "support-triage",
-      "title": "Support Triage",
-      "file": ".claude/agents/support-triage.md",
+      "name": "client-manager",
+      "title": "Client Manager",
+      "file": ".claude/agents/client-manager.md",
       "task": "Sort the inbox and draft replies",
       "inputs": [
         "inbox",
         "technical-auditor"
       ],
       "tools": [],
-      "output": "support-triage.md"
+      "output": "client-manager.md"
     },
     {
       "name": "outbound-strategist",
@@ -102,8 +102,8 @@
         "technical-auditor",
         "performance-analyst",
         "content-writer",
-        "campaign-builder",
-        "support-triage",
+        "social-media-manager",
+        "client-manager",
         "outbound-strategist"
       ],
       "tools": [],

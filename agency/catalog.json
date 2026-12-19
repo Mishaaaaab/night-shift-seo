@@ -1,0 +1,28 @@
+{
+  "currency": "€",
+  "plans": [
+    {"id": "candle", "name": "Candle", "price": 19, "tasks": 1, "posts": 0, "audit": false, "small": true,
+     "for": "A first step for a very small site",
+     "includes": ["1 small task a month", "Chat with your client manager", "Site score checked every day", "Monthly report"]},
+    {"id": "lantern", "name": "Lantern", "price": 69, "tasks": 2, "posts": 0, "audit": true, "small": true,
+     "for": "A new site that needs a check and a few fixes",
+     "includes": ["Everything in Candle", "2 tasks a month", "A full site audit when you join, on top of your tasks"]},
+    {"id": "evening", "name": "Evening", "price": 190, "tasks": 5, "posts": 0, "audit": true,
+     "for": "A small site that needs its errors fixed",
+     "includes": ["Everything in Lantern", "5 tasks a month", "Room for an article or research every month"]},
+    {"id": "midnight", "name": "Midnight", "price": 490, "tasks": 10, "posts": 8, "audit": true,
+     "for": "A business that wants to be found and followed",
+     "includes": ["Everything in Evening", "10 tasks a month", "A social media manager in a second chat", "8 social posts a month in a calendar, each approved by you"]},
+    {"id": "till-dawn", "name": "Till Dawn", "price": 990, "tasks": 25, "posts": 20, "audit": true,
+     "for": "A team that hands over search and social completely",
+     "includes": ["Everything in Midnight", "25 tasks a month", "20 social posts a month", "Room for research and partner outreach every week"]}
+  ],
+  "services": [
+    {"agent": "technical-auditor", "name": "Technical SEO", "text": "We crawl your pages, rank the errors and write the exact fix for each one."},
+    {"agent": "content-writer", "name": "Content", "text": "Titles, descriptions and articles built around what your customers search for."},
+    {"agent": "social-media-manager", "name": "Social media", "text": "Posts for Instagram, Facebook and LinkedIn. Nothing goes out until you approve it."},
+    {"agent": "lead-researcher", "name": "Market research", "text": "Who your customers are, what they ask and which pages answer them today."},
+    {"agent": "performance-analyst", "name": "Reporting", "text": "What changed, what it means and what to do next, in plain words."},
+    {"agent": "outbound-strategist", "name": "Partner outreach", "text": "Which partners are worth writing to, with a first email drafted."}
+  ]
+}

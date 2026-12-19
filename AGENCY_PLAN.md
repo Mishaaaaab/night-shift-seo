@@ -10,12 +10,12 @@
 | 2 | Lead Researcher | Studies audience, search intent and competing pages | Client brief, crawl, web search | `lead-researcher.md` |
 | 3 | Content Writer | Writes titles, descriptions and one new article | Page texts, market report | `content-writer.md` |
 | 4 | Performance Analyst | Turns crawl numbers into metrics and bottlenecks | Crawl, technical audit | `performance-analyst.md` |
-| 5 | Campaign Builder | Builds a four-week schedule, social posts and outreach matrix | Research, audit, content | `campaign-builder.md` |
+| 5 | Social Media Manager | Talks to clients about social media, writes posts, plans four weeks ahead | Research, audit, content | `social-media-manager.md` |
 | 6 | Technical Auditor | Ranks crawl errors and writes ready-to-paste fixes | Crawl | `technical-auditor.md` |
-| 7 | Support Triage | Sorts client messages by urgency and drafts replies | `data/inbox.json`, technical audit | `support-triage.md` |
+| 7 | Client Manager | Answers clients in the chat, turns requests into tasks, sorts the inbox | `data/inbox.json`, technical audit | `client-manager.md` |
 | 8 | Outbound Strategist | Scores lead forms and profiles target accounts | `data/leads.csv`, market report | `outbound-strategist.md` |
 
-**Daily flow:** crawl the site → Lead Researcher → Technical Auditor → Performance Analyst → Content Writer → Campaign Builder → Support Triage → Outbound Strategist → Project Manager → Google Sheet → email.
+**Daily flow:** crawl the site → Lead Researcher → Technical Auditor → Performance Analyst → Content Writer → Social Media Manager → Client Manager → Outbound Strategist → Project Manager → Google Sheet → email.
 
 **Ledger columns:** Timestamp, Agent Name, Task Performed, Output Status (Done, Needs review or Failed).
 

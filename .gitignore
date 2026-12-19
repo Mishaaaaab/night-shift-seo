@@ -1,3 +1,4 @@
 .env
+agency/data/
 __pycache__/
 .claude/settings.local.json

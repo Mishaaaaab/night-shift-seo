@@ -2,7 +2,61 @@
 
 An SEO agency staffed by eight AI agents. Seven do the work, the Project Manager audits them, logs a Google Sheet and sends a daily email. The plan is in [AGENCY_PLAN.md](AGENCY_PLAN.md).
 
+## The agency
+
+```powershell
+python agency/server.py
+```
+
+Then open http://localhost:8700. The sign-in page has two demo accounts: the agency owner and a client.
+
+| Part | What it does |
+|---|---|
+| Website | Services, five plans from €19 to €990, the team, the latest shift and a free site check |
+| Client portal | Chats with the Client Manager and the Social Media Manager, work in progress, finished results with a rating from 1 to 5, a calendar of posts to approve, a monthly report with the site score over time, plan |
+| Admin panel | A desk for each manager, tasks, clients with their reports, team with average ratings, ledger and emails. A person can take over any chat |
+
+A request travels like this: the client writes in the chat, a manager creates a task, a specialist does it, the Project Manager checks it, and a person approves it. Finished jobs go to `ledger.csv` and the Google Sheet.
+
+A new client gets a first look at their website in the chat right away, and from the Lantern plan up a full audit. While the server runs, it checks every client's site once a day for the score chart.
+
+Emails go out through `google/Code.gs`: to the client when work is approved, if they switched it on, and to you when a client signs up or needs a person. If you set up the Google Sheet before this version, paste the new `google/Code.gs` into Apps Script, then choose Deploy > Manage deployments > Edit > New version.
+
+Started like this, the server runs on this computer only. No payment is taken. The employees answer through Claude Code and use your Claude plan, at most 80 calls a day (`AGENCY_MAX_AI_CALLS`). Posts are not published automatically. Everything is stored in `agency/data/`; delete that folder to start the demo again.
+
 The demo client, Night Heron Coffee, is fictional. The inbox and leads in `data/` are sample data.
+
+### Put it online
+
+The public version answers visitors through the Claude API, not through your Claude plan. You need:
+
+- an API key with credit from the [Claude Console](https://platform.claude.com). Set a spend limit there
+- a demo password of at least 10 characters. It opens both demo accounts, the admin panel included, so give it only to people you trust
+
+**Oracle Cloud, free server that keeps the data**
+
+1. Create a server: Ubuntu 24.04, a shape marked "Always Free", a public IP address. Save the SSH key.
+2. In Networking > your network > Security Lists add ingress rules for TCP ports 80 and 443 from `0.0.0.0/0`.
+3. Connect with `ssh -i your-key ubuntu@ADDRESS` and run:
+
+```bash
+git clone https://github.com/Mishaaaaab/night-shift-seo.git
+bash night-shift-seo/deploy/oracle.sh
+```
+
+The script asks for the key and the password, sets up https and prints the address of the site. Run it again to update the site.
+
+**Render, simpler, for a short demo**
+
+On [render.com](https://render.com) choose New > Blueprint, pick this repository and enter the key and the password. The free plan sleeps after 15 minutes without visitors, then needs about a minute to wake up, and forgets new clients and chats.
+
+| Setting | Meaning |
+|---|---|
+| `ANTHROPIC_API_KEY` | Claude API key |
+| `AGENCY_DEMO_PASSWORD` | Password of the two demo accounts |
+| `AGENCY_HOST` | Public address without `https://`. Render sets its own |
+| `AGENCY_MAX_AI_CALLS` | AI calls a day for everyone together. One client gets at most half |
+| `AGENCY_MODEL` | Claude model, `claude-opus-5-5` if not set. `claude-sonnet-5-5` costs half as much |
 
 ## Before and after
 
@@ -31,11 +85,12 @@ site_audit.py ──> 7 agents ──> Project Manager ──> ledger.csv ──
 | `site_audit.py` | Crawls the site and scores every page |
 | `run_agency.py` | Runs the agents and logs the results |
 | `google/Code.gs` | Receives the rows and sends the email |
+| `agency/` | Website, client portal and admin panel: `server.py`, `staff.py` (AI employees), `store.py` (database), `catalog.json` (plans and services) |
 | `reports/` | One folder per day, plus the reports from before the fixes |
 
 ## Setup
 
-You need Python 3.10 or newer. There is nothing to install with pip.
+You need Python 3.10 or newer. There is nothing to install with pip for the version on your computer.
 
 **1. Claude Code.** Install it in PowerShell, open a new window, run `claude` and sign in.
 
@@ -69,4 +124,4 @@ Other commands:
 - `python site_audit.py` shows only the crawl
 - `python run_agency.py --only technical-auditor` runs one agent
 - `python run_agency.py --no-send` runs everything without Google
-- `python -m unittest discover tests` checks the crawler on the original site and confirms that the fixed site is clean
+- `python -m unittest discover tests` checks the crawler and the whole path of a client through the agency, without using Claude
