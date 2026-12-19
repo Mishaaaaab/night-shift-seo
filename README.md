@@ -44,7 +44,7 @@ git clone https://github.com/Mishaaaaab/night-shift-seo.git
 bash night-shift-seo/deploy/oracle.sh
 ```
 
-The script asks for the key and the password, sets up https and prints the address of the site. Run it again to update the site.
+The script asks for the key and the password, sets up https and prints the address of the site. Run it again to update the site. `bash night-shift-seo/deploy/set-key.sh` replaces the API key.
 
 **Render, simpler, for a short demo**
 

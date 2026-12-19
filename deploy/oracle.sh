@@ -23,8 +23,16 @@ if [ -z "$HOST" ]; then
 fi
 
 if ! sudo test -f "$SETTINGS"; then
-  read -rsp "Claude API key (nothing is shown while you paste): " KEY; echo
-  while read -rsp "Demo password, at least 10 characters: " PASSWORD; echo; [ "${#PASSWORD}" -lt 10 ]; do echo "Too short."; done
+  # The input stays hidden, so say what arrived. Only the key itself is kept if the paste brought anything else along.
+  while read -rsp "Claude API key (paste it and press Enter, it stays hidden): " KEY; echo
+    KEY=$(grep -oE -m1 'sk-ant-[A-Za-z0-9_-]{20,}' <<<"$KEY" | head -n 1 || true)
+    [ "$(grep -o 'sk-ant-' <<<"$KEY" | wc -l)" -ne 1 ]
+  do echo "One key is needed, it starts with sk-ant-. Nothing arrived, or it was pasted more than once. Try again."; done
+  echo "Key received, ${#KEY} characters."
+  while read -rsp "Demo password, at least 10 characters (hidden too): " PASSWORD; echo; [ "${#PASSWORD}" -lt 10 ]; do
+    echo "Only ${#PASSWORD} characters arrived. Try again."
+  done
+  echo "Password received, ${#PASSWORD} characters."
   # Quotes would end the value early, so they are not allowed in it.
   case "$KEY$PASSWORD" in *[\"\'\\]*) echo "Please use a password without quotes and backslashes."; exit 1;; esac
   printf 'AGENCY_HOST=%s\nAGENCY_PORT=8700\nAGENCY_MAX_AI_CALLS=60\nANTHROPIC_API_KEY="%s"\nAGENCY_DEMO_PASSWORD="%s"\n' \
