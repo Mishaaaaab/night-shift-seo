@@ -58,6 +58,19 @@ On [render.com](https://render.com) choose New > Blueprint, pick this repository
 | `AGENCY_MAX_AI_CALLS` | AI calls a day for everyone together. One client gets at most half |
 | `AGENCY_MODEL` | Claude model, `claude-opus-5-5` if not set. `claude-sonnet-5-5` costs half as much |
 
+## Why we use our own employees
+
+We compared our agency with the open source [ai-employees](https://github.com/markfulton/ai-employees) kits. The idea is the same: one AI employee per business role, and one of them watches the others. The kits are free to download, but expensive to run through the Claude API, which a public website needs. So we decided to use our own eight lighter employees.
+
+| | ai-employees, figures from [their cost page](https://github.com/markfulton/ai-employees/blob/main/docs/COST.md) | Night Shift SEO, our measurement |
+|---|---|---|
+| One job | $3.35 to $7.50 for an average run of the GTM Engineer | about $0.03 for a chat reply, $0.08 for a task checked by the Project Manager |
+| A day | about $19 to $27 for one employee | about $2 for the whole agency at its limit of 60 AI calls |
+
+Their runs do more: they work through long instructions and a browser. Their figures are for Claude Opus 5. Ours come from four calls to Claude Opus 5.5 on 19 December 2026 at list price, and research with web search costs more. On a Claude subscription neither costs extra, but both use up the plan's limits.
+
+`.installed.json` lists our own eight employees. It was not made by the ai-employees installer, and none of its kits are included.
+
 ## Before and after
 
 The cafe's first website had deliberate SEO mistakes. The agents found them and wrote fixes. A person asked for the fixes, and Claude Code applied them.
