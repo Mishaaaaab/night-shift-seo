@@ -15,6 +15,7 @@ import urllib.request
 os.environ.setdefault("AGENCY_DATA", tempfile.mkdtemp(prefix="agency-test-"))
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "agency"))
 import guard
+import office
 import server
 import staff
 import store
@@ -150,6 +151,29 @@ class Security(unittest.TestCase):
 
     def test_one_address_cannot_try_many_accounts(self):
         self.assertEqual([login(f"person{i}@s.test", "no")[0] for i in range(31)], [401] * 30 + [429])
+
+    def test_daily_report_is_completed_only_when_the_email_left(self):
+        def send(answer):
+            staff.send_to_google = lambda *a: answer
+            before = len(store.rows("SELECT id FROM mails WHERE status!='Sending'"))
+            office.send_report()
+            for _ in range(100):
+                if len(store.rows("SELECT id FROM mails WHERE status!='Sending'")) > before: break
+                time.sleep(0.05)
+            time.sleep(0.1)
+            return store.one("SELECT status, finished FROM ledger WHERE task='Daily report by email'")
+        old = staff.send_to_google, store.SANDBOX, office.REPORT_HOUR
+        store.SANDBOX, office.REPORT_HOUR = "", 0
+        try:
+            self.assertTrue(office.report_due())
+            self.assertEqual(dict(send((False, "FAILED: no connection"))), {"status": "Blocked", "finished": ""})
+            self.assertFalse(office.report_due())  # not again at once
+            store.run("UPDATE mails SET created=? WHERE subject LIKE 'Agency report%'", store.now()[:10] + " 00:00:01")
+            self.assertTrue(office.report_due())
+            self.assertEqual(send((True, "ok"))["status"], "Completed")
+            self.assertFalse(office.report_due())
+        finally:
+            staff.send_to_google, store.SANDBOX, office.REPORT_HOUR = old
 
     def test_roles(self):
         eva, leo, boss = self.enter("eva"), self.enter("leo"), self.enter("boss2")

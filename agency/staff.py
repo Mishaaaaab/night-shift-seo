@@ -105,8 +105,8 @@ def welcome(client_id):
 
 # Emails
 
-def email(client_id, to, subject, body, html="", daily=False):
-    """Sends an email through the Google bridge and keeps a record for the admin panel."""
+def email(client_id, to, subject, body, html="", daily=False, then=None):
+    """Sends an email through the Google bridge and keeps a record for the admin panel. Calls then(status) when the result is known."""
     today = store.one("SELECT COUNT(*) n FROM mails WHERE created LIKE ?", store.now()[:10] + "%")["n"]
     status = "Sending"
     if store.SANDBOX:
@@ -117,13 +117,18 @@ def email(client_id, to, subject, body, html="", daily=False):
         status = "Not sent: daily limit"
     mail_id = store.insert("mails", client_id=client_id, recipient=to, subject=subject, status=status, created=store.now())
     if status == "Sending":
-        threading.Thread(target=_email, args=(mail_id, {"to": to, "subject": subject, "text": body, "html": html, "daily": daily}), daemon=True).start()
+        threading.Thread(target=_email, args=(mail_id, {"to": to, "subject": subject, "text": body, "html": html, "daily": daily}, then), daemon=True).start()
+    elif then:
+        then(status)
     return status
 
 
-def _email(mail_id, mail):
+def _email(mail_id, mail, then=None):
     sent, message = send_to_google([], "", mail)
-    store.run("UPDATE mails SET status=? WHERE id=?", "Sent" if sent else "Not sent: " + message.removeprefix("FAILED: "), mail_id)
+    status = "Sent" if sent else "Not sent: " + message.removeprefix("FAILED: ")
+    store.run("UPDATE mails SET status=? WHERE id=?", status, mail_id)
+    if then:
+        then(status)
 
 
 def link(path):

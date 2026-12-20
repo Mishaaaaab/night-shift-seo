@@ -3,7 +3,7 @@ import html
 import json
 import threading
 import time
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 import staff
 import store
@@ -207,17 +207,28 @@ def send_report():
     """Emails the report to the owner and keeps a copy for the Reports page."""
     subject, text, page = build_report()
     store.run("INSERT OR REPLACE INTO daily_reports VALUES(?,?,?,?)", str(date.today()), subject, text, store.now())
-    status = staff.email(0, "owner", subject, text, page, daily=True)
-    store.record(f"M{date.today():%Y%m%d}", staff.TEAM["project-manager"]["title"], "Daily report by email", "Completed", assigned_by="Schedule",
-                 link=staff.link("/admin#reports"), finished=store.now())
-    return status
+    ref = f"M{date.today():%Y%m%d}"
+
+    def log(status):  # the ledger says Completed only when the email has really left
+        sent = status == "Sent"
+        store.record(ref, staff.TEAM["project-manager"]["title"], "Daily report by email", "Completed" if sent else "Blocked",
+                     assigned_by="Schedule", link=staff.link("/admin#reports"), finished=store.now() if sent else "")
+    return staff.email(0, "owner", subject, text, page, daily=True, then=log)
+
+
+def report_due():
+    """True in the evening until today's report has left. A failed email is tried again after half an hour."""
+    evening = f"{date.today()} {REPORT_HOUR:02}:00:00"
+    if store.now() < evening:
+        return False
+    last = one("SELECT status, created FROM mails WHERE subject LIKE ? AND created>=? ORDER BY id DESC LIMIT 1", f"Agency report {date.today()}%", evening)
+    return not last or last["status"] != "Sent" and datetime.now() - datetime.fromisoformat(last["created"]) > timedelta(minutes=30)
 
 
 def every_evening():
     """Runs on the public version only, so the owner does not get two reports a day."""
     while True:
-        evening = f"{date.today()} {REPORT_HOUR}:00:00"
-        if store.now() >= evening and not one("SELECT day FROM daily_reports WHERE created>=?", evening):
+        if report_due():
             try:
                 send_report()
             except Exception as e:
