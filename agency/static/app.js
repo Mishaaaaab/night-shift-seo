@@ -368,7 +368,7 @@ function draw(force) {
   if (!force && state === shown) return;
   const moved = !shown.startsWith(JSON.stringify([page, id, desk]).slice(0, -1) + ',');
   shown = state;
-  const active = document.activeElement, key = active?.dataset?.key, selection = key && 'selectionStart' in active ? [active.selectionStart, active.selectionEnd] : null;
+  const active = document.activeElement, key = active?.dataset?.key, selection = key && active.selectionStart != null ? [active.selectionStart, active.selectionEnd] : null;  // an email field has no cursor position
   const old = main.querySelector('[data-scroll]'), gap = old ? old.scrollHeight - old.scrollTop - old.clientHeight : 0, top = old?.scrollTop;
 
   const opened = [...main.querySelectorAll('details[open]')].map(d => d.dataset.open);
