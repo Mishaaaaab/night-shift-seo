@@ -391,7 +391,7 @@ def change_plan(user, data):
 # Admin panel
 
 def admin(user, data):
-    clients = rows("SELECT c.*, u.name contact, u.email FROM clients c JOIN users u ON u.client_id=c.id ORDER BY c.needs_human DESC, c.id")
+    clients = rows("SELECT c.*, u.name contact, u.email FROM clients c LEFT JOIN users u ON u.id=(SELECT MIN(id) FROM users WHERE client_id=c.id) ORDER BY c.needs_human DESC, c.id")
     for c in clients:
         plan = store.PLANS[c["plan"]]
         c.update(usage=store.usage(c), plan_name=plan["name"], price=plan["price"], typing=typing(c["id"]),
@@ -489,7 +489,7 @@ def known_lead(data):
 def admin_lead(user, data):
     """A lead added by the Boss: a new company or an existing client."""
     if data.get("client"):
-        c = one("SELECT c.id, c.company, c.website, c.about, u.name, u.email FROM clients c JOIN users u ON u.client_id=c.id WHERE c.id=?", known_client(data))
+        c = one("SELECT c.id, c.company, c.website, c.about, COALESCE(u.name, '') name, COALESCE(u.email, '') email FROM clients c LEFT JOIN users u ON u.client_id=c.id WHERE c.id=? ORDER BY u.id", known_client(data))
         lead_id = sales.add_lead("Existing client", user["name"], True, c["id"], name=c["name"], company=c["company"], email=c["email"],
                                  website=c["website"], message=text(data, "message", 1000))
     else:

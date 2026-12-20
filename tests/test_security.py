@@ -198,6 +198,15 @@ class Security(unittest.TestCase):
         self.assertIn("For Leo only", json.dumps(call("/api/portal", cookie=leo)[1]))
         self.assertNotIn("For Leo only", json.dumps(call("/api/my-data", cookie=eva)[1]))
 
+    def test_client_without_an_account_is_in_the_panel(self):
+        boss, new = self.enter("boss2"), store.insert("clients", company="No Account Ltd", website="", about="", plan="candle", notify=1, created=store.now())
+        seen = lambda: [c["contact"] for c in call("/api/admin", cookie=boss)[1]["clients"] if c["id"] == new]
+        self.assertEqual(seen(), [None])
+        staff.work_ready({"id": 0, "client_id": new, "title": "x"})  # nobody to write to, and no error
+        for name in ("First", "Second"):
+            self.assertEqual(call("/api/admin/user", {"action": "add", "name": name, "email": name.lower() + "@n.test", "password": "long-enough", "role": "client", "client": new}, boss)[0], 200)
+        self.assertEqual(seen(), ["First"])  # two accounts, still one client
+
     def test_forged_and_broken_requests(self):
         eva = self.enter("eva")
         self.assertEqual(call("/api/send", {"desk": "client", "text": "x"}, eva, Origin="https://evil.example")[0], 403)

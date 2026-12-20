@@ -145,8 +145,8 @@ def call_person(client_id):
 def work_ready(task):
     """Tells the client about approved work, if the client asked for emails."""
     client = get_client(task["client_id"])
-    if client["notify"]:
-        user = store.one("SELECT name, email FROM users WHERE client_id=?", client["id"])
+    user = store.one("SELECT name, email FROM users WHERE client_id=? ORDER BY id", client["id"])
+    if client["notify"] and user:
         email(client["id"], user["email"], f"Ready: {task['title']}",
               f"Hello {user['name']},\n\n\"{task['title']}\" is finished and approved. Read it in your portal:\n{link('/portal#work/' + str(task['id']))}\n\n"
               "You get this email because it is switched on in Plan. You can switch it off there.\n\nNight Shift SEO, a student project")

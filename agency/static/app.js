@@ -229,7 +229,7 @@ function deskView(id, kind) {
       h('span.row.between', {}, h('strong', {}, x.company), waits(x) ? tag('Needs you', 'warn') : x.ai_paused ? tag('Person', 'work') : null),
       h('span.small.soft', {}, (x.chats[kind].at(-1).text.slice(0, 70)))))),
     h('section.panel.chat', {},
-      h('div.pad.row.between', {}, h('div', {}, h('h2', {}, c.company), h('p.small.soft', {}, `${c.contact}, ${c.plan_name} plan`)),
+      h('div.pad.row.between', {}, h('div', {}, h('h2', {}, c.company), h('p.small.soft', {}, `${c.contact || 'No account yet'}, ${c.plan_name} plan`)),
         c.ai_paused ? button('Give the chat back to AI', 'admin/pause', { client: c.id, paused: false }) : button('Take over the chat', 'admin/pause', { client: c.id, paused: true }, '.quiet')),
       chatLog(c.chats[kind], 'admin', c.typing.includes(kind), DESKS[kind]),
       composer(`admin-${kind}-${c.id}`, c.ai_paused ? 'Write to the client' : 'Write to the client. The AI will step back', text => act('admin/send', { client: c.id, desk: kind, text }))))];
@@ -306,7 +306,7 @@ const admin = {
   clients: ['Clients', id => clientPage(data.clients.find(c => c.id === Number(id))) || [h('h1', {}, 'Clients'), h('div.panel.scroll', {}, h('table', {},
     h('thead', {}, h('tr', {}, ['Company', 'Contact', 'Plan', 'Tasks', 'Posts', 'Site score', 'Client since'].map(c => h('th', {}, c)))),
     h('tbody', {}, data.clients.map(c => h('tr', {}, h('td', {}, h('a', { href: '#clients/' + c.id }, h('strong', {}, c.company)), h('div.small.soft', {}, c.website || 'No website')),
-      h('td', {}, c.contact, h('div.small.soft', {}, c.email)), h('td', {}, `${c.plan_name}, ${data.currency}${c.price}`),
+      h('td', {}, c.contact || 'No account yet', h('div.small.soft', {}, c.email)), h('td', {}, `${c.plan_name}, ${data.currency}${c.price}`),
       h('td', {}, `${c.usage.tasks_used} of ${c.usage.tasks_limit}`), h('td', {}, c.usage.posts_limit ? `${c.usage.posts_used} of ${c.usage.posts_limit}` : 'Not included'), h('td', {}, c.scores.at(-1)?.score ?? 'No checks'), h('td.time', {}, c.created.slice(0, 10)))))))]],
   team: ['Team', () => [h('h1', {}, 'Team'), h('div.people', {}, data.team.map(a => {
     const n = data.numbers.team.find(x => x.name === a.name), doing = data.tasks.find(t => t.agent === a.name && t.status === 'running'), busy = a.busy || doing;
