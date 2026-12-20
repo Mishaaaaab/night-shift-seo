@@ -58,6 +58,7 @@ User=night-shift
 WorkingDirectory=$APP
 EnvironmentFile=$SETTINGS
 Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=TZ=Europe/Riga
 ExecStart=$APP/.venv/bin/python agency/server.py
 Restart=always
 RestartSec=5

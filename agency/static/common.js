@@ -26,7 +26,7 @@ export async function api(path, data) {
   return answer;
 }
 
-export const tone = status => ({ Done: 'ok', 'Needs review': 'warn', Failed: 'bad' })[status] || '';
+export const tone = status => ({ Done: 'ok', Completed: 'ok', 'Needs review': 'warn', 'To Approve': 'warn', 'In Progress': 'work', Failed: 'bad', Blocked: 'bad' })[status] || '';
 export const tag = (text, kind = '') => h('span.tag' + (kind && '.' + kind), {}, text);
 export const when = time => new Date(time.replace(' ', 'T')).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 export const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;

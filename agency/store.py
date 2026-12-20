@@ -16,10 +16,13 @@ SANDBOX = "AGENCY_DATA" in os.environ
 DATA = pathlib.Path(os.environ.get("AGENCY_DATA", HERE / "data"))
 # The public version knows its own address, for example night-shift.onrender.com.
 PUBLIC_HOST = os.environ.get("AGENCY_HOST") or os.environ.get("RENDER_EXTERNAL_HOSTNAME")
-LEDGER = (DATA if SANDBOX or PUBLIC_HOST else ROOT) / "ledger.csv"
+# Task IDs in the Google Sheet. Both versions may write to one sheet, so each has its own letters.
+PREFIX = "NS" if PUBLIC_HOST else "PC"
 CATALOG = json.loads((HERE / "catalog.json").read_text(encoding="utf-8"))
 PLANS = {p["id"]: p for p in CATALOG["plans"]}
 SESSION_DAYS = 7
+PRIORITIES = ["High", "Normal", "Low"]
+BOSS = "Boss"
 lock = threading.RLock()
 
 SCHEMA = """
@@ -39,10 +42,31 @@ CREATE TABLE IF NOT EXISTS ai_calls(day TEXT PRIMARY KEY, count INTEGER);
 CREATE TABLE IF NOT EXISTS scores(id INTEGER PRIMARY KEY, client_id INTEGER, time TEXT, score INTEGER, issues INTEGER, pages INTEGER);
 CREATE TABLE IF NOT EXISTS summaries(client_id INTEGER, month TEXT, text TEXT, created TEXT, PRIMARY KEY(client_id, month));
 CREATE TABLE IF NOT EXISTS mails(id INTEGER PRIMARY KEY, client_id INTEGER, recipient TEXT, subject TEXT, status TEXT, created TEXT);
+CREATE TABLE IF NOT EXISTS leads(id INTEGER PRIMARY KEY, name TEXT, company TEXT, email TEXT, website TEXT, source TEXT, message TEXT,
+  consent INTEGER DEFAULT 0, score INTEGER, reason TEXT DEFAULT '', status TEXT DEFAULT 'New', client_id INTEGER, created TEXT, updated TEXT);
+CREATE TABLE IF NOT EXISTS lead_events(id INTEGER PRIMARY KEY, lead_id INTEGER, time TEXT, who TEXT, text TEXT);
+CREATE TABLE IF NOT EXISTS followups(id INTEGER PRIMARY KEY, lead_id INTEGER, day TEXT, kind TEXT, note TEXT, who TEXT, done INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS proposals(id INTEGER PRIMARY KEY, lead_id INTEGER, client_id INTEGER, plan TEXT, title TEXT, price INTEGER,
+  content TEXT, status TEXT DEFAULT 'Draft', token TEXT DEFAULT '', sent TEXT DEFAULT '', created TEXT, updated TEXT);
+CREATE TABLE IF NOT EXISTS daily_reports(day TEXT PRIMARY KEY, subject TEXT, text TEXT, created TEXT);
 """
 # Columns added after the first version. A database that is already in use gets them at the next start.
 ADDED = {"clients": {"notify": "INTEGER DEFAULT 0"}, "posts": {"day": "TEXT DEFAULT ''"},
-         "tasks": {"rating": "INTEGER DEFAULT 0", "feedback": "TEXT DEFAULT ''"}}
+         "tasks": {"rating": "INTEGER DEFAULT 0", "feedback": "TEXT DEFAULT ''", "priority": "TEXT DEFAULT 'Normal'",
+                   "deadline": "TEXT DEFAULT ''", "assigned_by": "TEXT DEFAULT ''", "kind": "TEXT DEFAULT ''",
+                   "go": "INTEGER DEFAULT 0", "after": "INTEGER DEFAULT 0", "started": "TEXT DEFAULT ''", "finished": "TEXT DEFAULT ''"},
+         "users": {"disabled": "INTEGER DEFAULT 0"},
+         "ledger": {"ref": "TEXT DEFAULT ''", "assigned_by": "TEXT DEFAULT ''", "priority": "TEXT DEFAULT 'Normal'",
+                    "link": "TEXT DEFAULT ''", "finished": "TEXT DEFAULT ''", "changes": "INTEGER DEFAULT 1", "synced": "INTEGER DEFAULT 0"}}
+# What an older database needs after it got the new columns. Safe to run at every start.
+UPGRADE = """
+UPDATE tasks SET status='blocked' WHERE status='failed';
+UPDATE tasks SET finished=updated WHERE status='done' AND finished='';
+UPDATE tasks SET assigned_by=CASE source WHEN 'chat' THEN 'Client Manager' WHEN 'admin' THEN 'Boss' ELSE 'Project Manager' END WHERE assigned_by='';
+UPDATE ledger SET ref='OLD-' || id, synced=1, finished=time, assigned_by='Project Manager',
+  status=CASE status WHEN 'Done' THEN 'Completed' WHEN 'Failed' THEN 'Blocked' ELSE status END WHERE ref='';
+CREATE UNIQUE INDEX IF NOT EXISTS ledger_ref ON ledger(ref);
+"""
 
 
 def now():
@@ -59,6 +83,7 @@ def connect():
         for name, kind in columns.items():
             if name not in known:
                 c.execute(f"ALTER TABLE {table} ADD COLUMN {name} {kind}")
+    c.executescript(UPGRADE)
     return c
 
 
@@ -100,7 +125,7 @@ def check_login(email, password):
     user = one("SELECT * FROM users WHERE email=?", email.strip().lower())
     stored = user["password"] if user else NOBODY  # same work for an unknown address
     good = hmac.compare_digest(hash_password(password, stored.split("$")[0]), stored)
-    return user if user and good else None
+    return user if user and good and not user["disabled"] else None
 
 
 def digest(token):
@@ -116,7 +141,7 @@ def start_session(user_id):
 
 def session_user(token):
     return one("SELECT u.id, u.name, u.email, u.role, u.client_id FROM sessions s JOIN users u ON u.id=s.user_id "
-               "WHERE s.token=? AND s.expires>?", digest(token), now()) if token else None
+               "WHERE s.token=? AND s.expires>? AND u.disabled=0", digest(token), now()) if token else None
 
 
 def end_session(token):
@@ -146,6 +171,14 @@ def greet_social(client_id):
 
 
 # Work
+
+def record(ref, agent, task, status, client_id=0, assigned_by=BOSS, priority="Normal", link="", finished=""):
+    """One row of the ledger for one piece of work. The row is updated while the status changes."""
+    run("INSERT INTO ledger(ref,client_id,time,agent,task,status,assigned_by,priority,link,finished) VALUES(?,?,?,?,?,?,?,?,?,?) "
+        "ON CONFLICT(ref) DO UPDATE SET agent=excluded.agent, task=excluded.task, status=excluded.status, priority=excluded.priority, "
+        "link=excluded.link, finished=excluded.finished, changes=changes+1, synced=0",
+        f"{PREFIX}-{ref}", client_id, now(), agent, task, status, assigned_by, priority, link, finished)
+
 
 def say(client_id, desk, sender, author, text):
     return insert("messages", client_id=client_id, desk=desk, sender=sender, author=author, text=text, created=now())
@@ -198,4 +231,4 @@ def seed_accounts(data):
     for t in data["tasks"]:
         insert("tasks", client_id=client_id, title=t["title"], brief=t["brief"], agent=t["agent"], status="done",
                result=(ROOT / t["report"]).read_text(encoding="utf-8"), check_status="Done", check_note=t["note"],
-               source="daily run", created=t["date"], updated=t["date"])
+               source="daily run", assigned_by="Project Manager", created=t["date"], updated=t["date"], started=t["date"], finished=t["date"])

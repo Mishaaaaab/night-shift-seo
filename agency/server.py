@@ -6,6 +6,7 @@ Without settings it runs on this computer only, and the employees work through C
 With AGENCY_HOST (or on Render) it is the public version: https address, demo password from the settings, Claude API key.
 """
 import csv
+import io
 import json
 import os
 import pathlib
@@ -19,6 +20,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import office
+import sales
 import staff
 import store
 from store import one, rows, run
@@ -80,8 +83,8 @@ def catalog(user, data):
 def last_shift():
     """The latest daily report of every employee, straight from ledger.csv."""
     with (store.ROOT / "ledger.csv").open(encoding="utf-8") as f:
-        latest = {r[2]: r for r in list(csv.reader(f))[1:]}
-    found = [[latest[a["task"]][0], a["title"], a["task"], latest[a["task"]][3]] for a in staff.TEAM.values() if a["task"] in latest]
+        latest = {r["Task Description"]: r for r in csv.DictReader(f)}
+    found = [[latest[a["task"]]["Timestamp"], a["title"], a["task"], latest[a["task"]]["Status"]] for a in staff.TEAM.values() if a["task"] in latest]
     return sorted(found)
 
 
@@ -102,6 +105,34 @@ def free_audit(user, data):
     top = sorted(issues.items(), key=lambda i: -i[0][1] * len(i[1]))[:5]
     return {"site": result["site"], "score": result["site_score"], "pages": len(result["pages"]), "issues": result["issue_count"],
             "top": [{"code": code, "pages": len(found)} for (code, _), found in top]}
+
+
+def ask_offer(user, data):
+    """The "Ask for an offer" form on the website. The lead goes to the Sales page of the panel."""
+    contact = {k: text(data, k, n, required=k in ("name", "company", "message")) for k, n in
+               (("name", 100), ("company", 100), ("website", 200), ("message", 1000))}
+    email = text(data, "email", 200).lower()
+    if not sales.good_email(email):
+        raise Refused("Enter a valid email address")
+    if data.get("consent") != "on":
+        raise Refused("Please agree that we may answer you by email")
+    if contact["website"] and "://" not in contact["website"]:
+        contact["website"] = "https://" + contact["website"]
+    if limited("lead", 10, 3600):
+        raise Refused("Too many requests right now. Try again in an hour", 429)
+    lead_id = sales.add_lead("Website form", "Website", True, email=email, **contact)
+    sales.in_background(lead_id, sales.score_lead, "leads")
+    staff.email(0, "owner", f"New lead {lead_id}", f"Open it: {staff.link('/admin#sales/' + str(lead_id))}")
+    return {}
+
+
+def offer(user, data):
+    """What a person sees who came from the link in a proposal email."""
+    p = sales.by_token(text(data, "token", 100))
+    if not p:
+        raise Refused("This link is not valid any more. Sign in to see your proposals", 404)
+    lead = one("SELECT name, company, email, website FROM leads WHERE id=?", p["lead_id"])
+    return {**lead, "plan": p["plan"], "title": p["title"], "price": p["price"], "content": p["content"], "currency": store.CATALOG["currency"]}
 
 
 def login(user, data):
@@ -135,6 +166,7 @@ def signup(user, data):
     except ValueError as e:
         raise Refused(str(e))
     client_id = one("SELECT client_id FROM users WHERE id=?", user_id)["client_id"]
+    sales.claim(text(data, "offer", 100, required=False), client_id)
     threading.Thread(target=staff.welcome, args=(client_id,), daemon=True).start()
     staff.email(client_id, "owner", f"New client: {details[0]}", f"Plan: {store.PLANS[data['plan']]['name']}\nOpen: {staff.link('/admin#clients/' + str(client_id))}")
     return {"_session": store.start_session(user_id), "role": "client"}
@@ -165,16 +197,18 @@ def report(client_id):
 
 def portal(user, data):
     client = staff.get_client(user["client_id"])
-    tasks = rows("SELECT id, title, brief, agent, status, result, check_note, rating, feedback, created, updated FROM tasks "
+    tasks = rows("SELECT id, title, brief, agent, status, result, check_note, rating, feedback, deadline, created, updated FROM tasks "
                  "WHERE client_id=? AND status!='cancelled' ORDER BY updated DESC, id DESC", client["id"])
     for t in tasks:
         t["agent"] = staff.TEAM[t["agent"]]["title"]
         if t["status"] != "done":  # unfinished work and internal notes stay inside the agency
             t["result"] = t["check_note"] = ""
-            t["status"] = "review" if t["status"] == "failed" else t["status"]
+            t["status"] = "review" if t["status"] == "blocked" else t["status"]
     return {"user": user, "client": {k: client[k] for k in ("id", "company", "website", "about", "plan", "notify", "created")},
             "plans": store.CATALOG["plans"], "currency": store.CATALOG["currency"], "usage": store.usage(client), "tasks": tasks,
             "posts": rows("SELECT * FROM posts WHERE client_id=? ORDER BY id DESC", client["id"]),
+            "proposals": rows("SELECT id, plan, title, price, content, status, updated FROM proposals WHERE client_id=? "
+                              "AND status IN ('Sent','Accepted','Rejected') ORDER BY id DESC", client["id"]),
             "chats": {d: thread(client["id"], d) for d in staff.DESKS}, "typing": typing(client["id"]),
             "person": bool(client["ai_paused"]), **report(client["id"])}
 
@@ -198,6 +232,7 @@ def decide_post(user, data):
     if not status or not run("UPDATE posts SET status=?, updated=? WHERE id=? AND client_id=? AND status='draft'",
                              status, store.now(), number(data, "id"), user["client_id"]):
         raise Refused("This post has already been decided")
+    staff.log_post(data["id"])
     return {}
 
 
@@ -218,6 +253,37 @@ def rate(user, data):
                data["rating"], text(data, "feedback", 500, required=False), number(data, "id"), user["client_id"]):
         raise Refused("Only finished work can be rated")
     return {}
+
+
+def decide_proposal(user, data):
+    if not sales.decide(user["client_id"], number(data, "id"), bool(data.get("accept")), user["name"]):
+        raise Refused("This proposal has already been decided")
+    return {}
+
+
+def account(user, data):
+    """The client changes the company profile."""
+    website = text(data, "website", 200, required=False)
+    if website and "://" not in website:
+        website = "https://" + website
+    run("UPDATE clients SET company=?, website=?, about=? WHERE id=?", text(data, "company", 100), website,
+        text(data, "about", 600, required=False), user["client_id"])
+    run("UPDATE users SET name=? WHERE id=?", text(data, "name", 100), user["id"])
+    return {}
+
+
+def new_password(user, data):
+    """Changes the own password. All other devices are signed out."""
+    old, new = text(data, "old", 200), text(data, "new", 200)
+    if limited(f"password {user['id']}", 10, 900):
+        raise Refused("Too many tries. Try again in 15 minutes", 429)
+    if not store.check_login(user["email"], old):
+        raise Refused("The current password is wrong")
+    if len(new) < 8:
+        raise Refused("The password needs at least 8 characters")
+    run("UPDATE users SET password=? WHERE id=?", store.hash_password(new), user["id"])
+    run("DELETE FROM sessions WHERE user_id=?", user["id"])
+    return {"_session": store.start_session(user["id"])}
 
 
 def set_notify(user, data):
@@ -244,9 +310,11 @@ def admin(user, data):
         plan = store.PLANS[c["plan"]]
         c.update(usage=store.usage(c), plan_name=plan["name"], price=plan["price"], typing=typing(c["id"]),
                  chats={d: thread(c["id"], d) for d in staff.DESKS}, **report(c["id"]))
-    tasks = rows("SELECT t.*, c.company FROM tasks t JOIN clients c ON c.id=t.client_id WHERE t.status!='cancelled' "
-                 "ORDER BY t.updated DESC, t.id DESC")
-    busy = {t["agent"] for t in tasks if t["status"] == "running"} | {staff.DESKS[d] for _, d in list(staff.typing)}
+    tasks = rows("SELECT t.*, COALESCE(c.company, 'Our agency') company FROM tasks t LEFT JOIN clients c ON c.id=t.client_id "
+                 "WHERE t.status!='cancelled' ORDER BY t.updated DESC, t.id DESC")
+    busy = {t["agent"] for t in tasks if t["status"] == "running"} | {staff.DESKS[d] for _, d in list(staff.typing)} | set(office.thinking)
+    if sales.busy:
+        busy.add(sales.CLOSER)
     for t in tasks:
         t["agent_title"] = staff.TEAM[t["agent"]]["title"]
     team = [{"name": a["name"], "title": a["title"], "task": a["task"], "busy": a["name"] in busy,
@@ -254,10 +322,16 @@ def admin(user, data):
              "last": one("SELECT time, task, status FROM ledger WHERE agent=? ORDER BY id DESC", a["title"])}
             for a in staff.TEAM.values()]
     calls = one("SELECT count FROM ai_calls WHERE day=?", store.now()[:10])
-    return {"user": user, "clients": clients, "tasks": tasks, "team": team, "workers": staff.WORKERS,
+    boss = {name: [] for name in staff.TEAM}
+    for m in rows("SELECT id, desk, sender, author, text, created FROM messages WHERE client_id=0 ORDER BY id DESC LIMIT 400")[::-1]:
+        boss[m["desk"]].append(m)
+    return {"user": user, "clients": clients, "tasks": tasks, "team": team, "prefix": store.PREFIX, "priorities": store.PRIORITIES,
+            "numbers": office.numbers(), "boss": boss, "thinking": sorted(office.thinking), "sales": sales.everything(), "plans": store.CATALOG["plans"],
+            "sheet": staff.sheet["state"], "reports": rows("SELECT * FROM daily_reports ORDER BY day DESC LIMIT 30"),
+            "users": rows("SELECT u.id, u.name, u.email, u.role, u.disabled, c.company FROM users u LEFT JOIN clients c ON c.id=u.client_id ORDER BY u.role, u.id"),
             "posts": rows("SELECT p.*, c.company FROM posts p JOIN clients c ON c.id=p.client_id ORDER BY p.id DESC"),
-            "ledger": rows("SELECT time, agent, task, status FROM ledger ORDER BY id DESC LIMIT 100"),
-            "mails": rows("SELECT m.created, m.recipient, m.subject, m.status, c.company FROM mails m JOIN clients c ON c.id=m.client_id ORDER BY m.id DESC LIMIT 50"),
+            "ledger": rows("SELECT ref, time, assigned_by, agent, task, priority, status, link, finished FROM ledger ORDER BY id DESC LIMIT 200"),
+            "mails": rows("SELECT m.created, m.recipient, m.subject, m.status FROM mails m ORDER BY m.id DESC LIMIT 50"),
             "currency": store.CATALOG["currency"], "income": sum(c["price"] for c in clients),
             "ai_calls": calls["count"] if calls else 0, "ai_limit": staff.MAX_CALLS}
 
@@ -288,26 +362,217 @@ def admin_pause(user, data):
 
 
 def admin_task(user, data):
-    if data.get("agent") not in staff.WORKERS:
+    """The Boss gives a task to any employee. It goes into work at once, unless "later" is set."""
+    if data.get("agent") not in staff.TEAM:
         raise Refused("Choose an employee")
-    return {"id": staff.add_task(known_client(data), text(data, "title", 120), text(data, "brief", 4000), data["agent"], "admin")}
+    if data.get("priority", "Normal") not in store.PRIORITIES:
+        raise Refused("Choose a priority")
+    if data.get("deadline") and not staff.good_deadline(data["deadline"]):
+        raise Refused("The deadline must be a day from today to one year ahead")
+    client_id = known_client(data) if data.get("client") else 0
+    task_id = staff.add_task(client_id, text(data, "title", 120), text(data, "brief", 4000), data["agent"], "admin", store.BOSS,
+                             data.get("priority", "Normal"), data.get("deadline"), "plan" if data["agent"] == "project-manager" else "")
+    if not data.get("later"):
+        staff.start_task(task_id)
+    return {"id": task_id}
+
+
+def admin_chat(user, data):
+    """The Boss writes to one of the eight employees."""
+    if data.get("agent") not in staff.TEAM:
+        raise Refused("Choose an employee")
+    store.say(0, data["agent"], "admin", user["name"], text(data, "text", 2000))
+    office.ask(data["agent"])
+    return {}
+
+
+def admin_report(user, data):
+    return {"status": office.send_report()}
+
+
+# Sales
+
+def known_lead(data):
+    lead = one("SELECT * FROM leads WHERE id=?", number(data, "lead"))
+    if not lead:
+        raise Refused("Unknown lead")
+    return lead
+
+
+def admin_lead(user, data):
+    """A lead added by the Boss: a new company or an existing client."""
+    if data.get("client"):
+        c = one("SELECT c.id, c.company, c.website, c.about, u.name, u.email FROM clients c JOIN users u ON u.client_id=c.id WHERE c.id=?", known_client(data))
+        lead_id = sales.add_lead("Existing client", user["name"], True, c["id"], name=c["name"], company=c["company"], email=c["email"],
+                                 website=c["website"], message=text(data, "message", 1000))
+    else:
+        email = text(data, "email", 200, required=False).lower()
+        if email and not sales.good_email(email):
+            raise Refused("Enter a valid email address")
+        website = text(data, "website", 200, required=False)
+        lead_id = sales.add_lead("Added by the Boss", user["name"], data.get("consent") == "on", name=text(data, "name", 100, required=False),
+                                 company=text(data, "company", 100), email=email, message=text(data, "message", 1000, required=False),
+                                 website="https://" + website if website and "://" not in website else website)
+    sales.in_background(lead_id, sales.score_lead, 0)
+    return {"id": lead_id}
+
+
+def admin_find(user, data):
+    task_id = staff.add_task(0, "Find leads: " + text(data, "what", 100), "Look for real companies on the web.", "lead-researcher", "admin", kind="leads")
+    staff.start_task(task_id)
+    return {"id": task_id}
+
+
+def admin_lead_action(user, data):
+    lead, action = known_lead(data), data.get("action")
+    if action == "stage" and data.get("status") in sales.STAGES:
+        sales.stage(lead["id"], data["status"], user["name"])
+    elif action == "note":
+        sales.event(lead["id"], user["name"], text(data, "text", 1000))
+    elif action == "consent":
+        run("UPDATE leads SET consent=?, updated=? WHERE id=?", int(bool(data.get("on"))), store.now(), lead["id"])
+        sales.event(lead["id"], user["name"], "Agreed to get emails" if data.get("on") else "No longer wants emails")
+    elif action == "follow-up" and data.get("kind") in sales.KINDS:
+        day = staff.good_deadline(data.get("day"))
+        if not day:
+            raise Refused("Choose a day from today to one year ahead")
+        store.insert("followups", lead_id=lead["id"], day=day, kind=data["kind"], note=text(data, "note", 300), who=user["name"])
+    elif action == "done":
+        if not run("UPDATE followups SET done=1 WHERE id=? AND lead_id=? AND done=0", number(data, "id"), lead["id"]):
+            raise Refused("This is already done")
+        sales.event(lead["id"], user["name"], "Follow-up done: " + one("SELECT note FROM followups WHERE id=?", data["id"])["note"])
+        if lead["status"] == "New":
+            sales.stage(lead["id"], "Contacted", user["name"])
+    elif action in ("score", "propose"):
+        work = (sales.score_lead, 0) if action == "score" else (sales.draft_proposal, text(data, "wish", 500, required=False))
+        if not sales.in_background(lead["id"], *work):
+            raise Refused("The Outbound Strategist is already working on this lead")
+    elif action == "delete":  # a person may ask us to forget them
+        for table in ("lead_events", "followups", "proposals"):
+            run(f"DELETE FROM {table} WHERE lead_id=?", lead["id"])
+        run("DELETE FROM leads WHERE id=?", lead["id"])
+    else:
+        raise Refused("Unknown action")
+    return {}
+
+
+def admin_proposal(user, data):
+    p, action = one("SELECT * FROM proposals WHERE id=?", number(data, "id")), data.get("action")
+    if not p:
+        raise Refused("Unknown proposal")
+    moved = True
+    if action == "save":
+        price = number(data, "price")
+        if not 1 <= price <= 100_000:
+            raise Refused("Enter a price from 1 to 100000")
+        moved = run("UPDATE proposals SET title=?, price=?, content=?, status='Draft', updated=? WHERE id=? AND status IN ('Draft','Approved')",
+                    text(data, "title", 120), price, text(data, "content", 6000), store.now(), p["id"])
+    elif action == "approve":
+        moved = run("UPDATE proposals SET status='Approved', updated=? WHERE id=? AND status='Draft'", store.now(), p["id"])
+    elif action == "reject":
+        moved = run("UPDATE proposals SET status='Rejected', updated=? WHERE id=? AND status IN ('Draft','Approved')", store.now(), p["id"])
+    elif action == "send":
+        try:
+            sales.send_proposal(p, user["name"])
+        except ValueError as e:
+            raise Refused(str(e))
+        return {}
+    else:
+        raise Refused("Unknown action")
+    if not moved:
+        raise Refused("This proposal has already moved on")
+    sales.event(p["lead_id"], user["name"], {"save": "Edited", "approve": "Approved", "reject": "Rejected"}[action] + f" proposal {p['id']}")
+    sales.log_proposal(p["id"])
+    return {}
+
+
+# Accounts
+
+def admin_user(user, data):
+    """Adds an account, changes its name and email, switches it off or on."""
+    action = data.get("action")
+    if action == "add":
+        name, email, password, role = text(data, "name", 100), text(data, "email", 200).lower(), text(data, "password", 200), data.get("role")
+        if not sales.good_email(email):
+            raise Refused("Enter a valid email address")
+        if len(password) < 8:
+            raise Refused("The password needs at least 8 characters")
+        if role not in ("admin", "client"):
+            raise Refused("Choose a role")
+        client_id = known_client(data) if role == "client" else None
+        if one("SELECT id FROM users WHERE email=?", email):
+            raise Refused("There is already an account with this email")
+        store.insert("users", name=name, email=email, password=store.hash_password(password), role=role, client_id=client_id)
+        return {}
+    target = one("SELECT * FROM users WHERE id=?", number(data, "id"))
+    if not target:
+        raise Refused("Unknown account")
+    if action == "edit":
+        email = text(data, "email", 200).lower()
+        if not sales.good_email(email):
+            raise Refused("Enter a valid email address")
+        if one("SELECT id FROM users WHERE email=? AND id!=?", email, target["id"]):
+            raise Refused("There is already an account with this email")
+        run("UPDATE users SET name=?, email=? WHERE id=?", text(data, "name", 100), email, target["id"])
+    elif action == "switch":
+        if target["id"] == user["id"]:
+            raise Refused("You cannot switch off your own account")
+        run("UPDATE users SET disabled=? WHERE id=?", int(not target["disabled"]), target["id"])
+        run("DELETE FROM sessions WHERE user_id=?", target["id"])
+    else:
+        raise Refused("Unknown action")
+    return {}
+
+
+# Export
+
+def export(name):
+    """Heading and rows of a CSV file."""
+    if name == "tasks":
+        return ["Task ID", "Timestamp", "Assigned By", "Agent Name", "Task Description", "Priority", "Status", "Output / Result Link", "Completion Time"], \
+            [staff.sheet_row(r) for r in rows("SELECT * FROM ledger ORDER BY id")]
+    if name == "leads":
+        fields = ["id", "created", "name", "company", "email", "website", "source", "score", "status", "reason", "message", "consent"]
+        return fields, [[r[f] for f in fields] for r in rows("SELECT * FROM leads ORDER BY id")]
+    if name == "proposals":
+        fields = ["id", "created", "company", "title", "plan", "price", "status", "updated"]
+        return fields, [[r[f] for f in fields] for r in rows("SELECT p.*, l.company FROM proposals p JOIN leads l ON l.id=p.lead_id ORDER BY p.id")]
+    if name == "team":
+        fields = ["employee", "completed_today", "completed_this_week", "completed_in_total", "open", "blocked", "average_rating"]
+        return fields, [[a[f] for f in fields] for a in office.numbers()["team"]]
+    raise Refused("Page not found", 404)
+
+
+def csv_file(name):
+    heading, found = export(name)
+    out = io.StringIO()
+    safe = lambda v: "" if v is None else "'" + v if isinstance(v, str) and v[:1] in "=+-@\t\r" and v else v  # a cell must not start a formula
+    csv.writer(out).writerows([heading, *([safe(v) for v in r] for r in found)])
+    return ("\ufeff" + out.getvalue()).encode()
 
 
 def admin_task_action(user, data):
     task_id, action = number(data, "id"), data.get("action")
     if action == "run":
-        done = run("UPDATE tasks SET updated=? WHERE id=? AND status IN ('new','failed')", store.now(), task_id) and staff.start_task(task_id)
+        done = run("UPDATE tasks SET check_note='', updated=? WHERE id=? AND status IN ('new','blocked')", store.now(), task_id) and staff.start_task(task_id)
     elif action == "approve":
-        done = run("UPDATE tasks SET status='done', check_note='', updated=? WHERE id=? AND status='review'", store.now(), task_id)
-        if done:
-            t = one("SELECT id, client_id, title FROM tasks WHERE id=?", task_id)
+        done = staff.move_task(task_id, ["review"], status="done", check_note="", finished=store.now())
+        t = one("SELECT id, client_id, title FROM tasks WHERE id=?", task_id)
+        if done and t["client_id"]:
             staff.work_ready(t)
             store.say(t["client_id"], "client", "system", "Night Shift SEO", f"Finished: {t['title']}. You can read it in Work.")
     elif action == "return":
         done = run("UPDATE tasks SET check_status='Needs review', check_note=? WHERE id=? AND status='review'",
                    text(data, "note", 1000), task_id) and staff.start_task(task_id)
     elif action == "cancel":
-        done = run("UPDATE tasks SET status='cancelled', updated=? WHERE id=? AND status IN ('new','failed')", store.now(), task_id)
+        done = staff.move_task(task_id, ["new", "blocked"], status="cancelled")
+    elif action == "edit":  # the Boss corrects the result before approving it
+        done = staff.move_task(task_id, ["review"], result=text(data, "result", 20000), check_note="Edited by the Boss")
+    elif action == "block":
+        done = staff.move_task(task_id, ["new", "review"], status="blocked", go=0, check_note=text(data, "note", 1000))
+    elif action == "unblock":  # the note holds what was missing
+        done = run("UPDATE tasks SET check_note=?, updated=? WHERE id=? AND status='blocked'", text(data, "note", 1000), store.now(), task_id) \
+            and staff.start_task(task_id)
     else:
         raise Refused("Unknown action")
     if not done:
@@ -318,6 +583,7 @@ def admin_task_action(user, data):
 def admin_post(user, data):
     if not run("UPDATE posts SET status='published', updated=? WHERE id=? AND status='approved'", store.now(), number(data, "id")):
         raise Refused("Only an approved post can be marked as published")
+    staff.log_post(data["id"])
     return {}
 
 
@@ -329,7 +595,7 @@ def admin_summary(user, data):
     like = month + "%"
     numbers = {"today": str(date.today()), "plan": store.PLANS[staff.get_client(client_id)["plan"]]["name"],
                "finished_work": rows("SELECT title, agent, updated, rating FROM tasks WHERE client_id=? AND status='done' AND updated LIKE ?", client_id, like),
-               "work_in_progress": rows("SELECT title, agent FROM tasks WHERE client_id=? AND status IN ('new','running','review')", client_id),
+               "work_in_progress": rows("SELECT title, agent FROM tasks WHERE client_id=? AND status IN ('new','running','review','blocked')", client_id),
                "posts": rows("SELECT network, status, COUNT(*) count FROM posts WHERE client_id=? AND day LIKE ? GROUP BY network, status", client_id, like),
                "site_scores": rows("SELECT time, score, issues, pages FROM scores WHERE client_id=? AND time LIKE ? ORDER BY time", client_id, like)}
     try:
@@ -347,7 +613,11 @@ POST = {"/api/audit": (None, free_audit), "/api/login": (None, login), "/api/sig
         "/api/post-day": ("client", move_post), "/api/rate": ("client", rate), "/api/notify": ("client", set_notify),
         "/api/admin/send": ("admin", admin_send), "/api/admin/pause": ("admin", admin_pause), "/api/admin/task": ("admin", admin_task),
         "/api/admin/task-action": ("admin", admin_task_action), "/api/admin/post": ("admin", admin_post),
-        "/api/admin/summary": ("admin", admin_summary)}
+        "/api/admin/summary": ("admin", admin_summary), "/api/lead": (None, ask_offer), "/api/offer": (None, offer),
+        "/api/proposal": ("client", decide_proposal), "/api/account": ("client", account), "/api/password": ("any", new_password),
+        "/api/admin/chat": ("admin", admin_chat), "/api/admin/report": ("admin", admin_report), "/api/admin/lead": ("admin", admin_lead),
+        "/api/admin/find": ("admin", admin_find), "/api/admin/lead-action": ("admin", admin_lead_action),
+        "/api/admin/proposal": ("admin", admin_proposal), "/api/admin/user": ("admin", admin_user)}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -375,7 +645,7 @@ class Handler(BaseHTTPRequestHandler):
     def api(self, route, data):
         role, action = route
         user = store.session_user(self.token())
-        if role and (not user or user["role"] != role):
+        if role and (not user or role not in ("any", user["role"])):
             raise Refused("Please sign in", 401)
         result, extra = action(user, data), []
         if isinstance(result, dict) and "_session" in result:
@@ -407,6 +677,12 @@ class Handler(BaseHTTPRequestHandler):
     def get(self, path):
         if path in GET:
             return self.api(GET[path], {})
+        if path.startswith("/api/admin/export/") and path.endswith(".csv"):
+            user = store.session_user(self.token())
+            if not user or user["role"] != "admin":
+                raise Refused("Please sign in", 401)
+            name = path.removeprefix("/api/admin/export/").removesuffix(".csv")
+            return self.reply(200, csv_file(name), "text/csv", [("Content-Disposition", f'attachment; filename="{name}-{date.today()}.csv"')])
         if path in ("/portal", "/admin"):
             user = store.session_user(self.token())
             if not user or user["role"] != {"/portal": "client", "/admin": "admin"}[path]:
@@ -456,6 +732,9 @@ if __name__ == "__main__":
     staff.recover()
     if not store.SANDBOX or PUBLIC:
         threading.Thread(target=staff.watch, daemon=True).start()
+        threading.Thread(target=staff.sync_sheet, daemon=True).start()
+    if PUBLIC:
+        threading.Thread(target=office.every_evening, daemon=True).start()
     print(f"Night Shift SEO is open at {staff.link('/')}\nStop it with Ctrl+C.")
     try:
         server.serve_forever()

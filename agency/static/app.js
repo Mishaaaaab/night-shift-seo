@@ -1,11 +1,13 @@
 // Client portal and admin panel. The page asks the server for news every 2 seconds and redraws when something changed.
 import { h, api, tag, tone, when, plural, markdown, planCard } from './common.js';
 import { calendar, reportView, stars, dayOf } from './views.js';
+import { officePages } from './office.js';
 
 const ADMIN = location.pathname === '/admin';
 const main = document.getElementById('main'), side = document.getElementById('side'), toast = document.getElementById('toast');
 const DESKS = { client: 'Client Manager', social: 'Social Media Manager' };
-const TASK = { new: ['Received', ''], running: ['In progress', 'work'], review: [ADMIN ? 'To approve' : 'Being checked', 'warn'], failed: ['Failed', 'bad'], done: ['Done', 'ok'] };
+const TASK = { new: [ADMIN ? 'Queued' : 'Received', ''], running: ['In progress', 'work'], review: [ADMIN ? 'To approve' : 'Being checked', 'warn'], blocked: ['Blocked', 'bad'], done: [ADMIN ? 'Completed' : 'Done', 'ok'] };
+const PROPOSAL = { Sent: ['Waiting for you', 'warn'], Accepted: ['Accepted', 'ok'], Rejected: ['Declined', ''] };
 const POST = { draft: ['Waiting for approval', 'warn'], approved: ['Approved', 'ok'], rejected: ['Rejected', ''], published: ['Published', 'ok'] };
 const label = ([text, kind]) => tag(text, kind);
 const drafts = {};  // text typed into fields, kept while the page redraws
@@ -14,17 +16,22 @@ let data, shown = '', desk = 'client';
 const route = () => location.hash.slice(1).split('/');
 
 function field(tagName, key, props = {}, ...children) {
-  const el = h(tagName, { ...props, 'data-key': key, oninput: e => { drafts[key] = e.target.value; } }, ...children);
+  const el = h(tagName, { ...props, 'data-key': key, oninput: e => { drafts[key] = e.target.value; props.oninput?.(e); } }, ...children);
   if (drafts[key] !== undefined) el.value = drafts[key];
   return el;
 }
 
 function fail(error) {
   if (error.status === 401) { location.href = '/login'; return; }
-  toast.textContent = error.message;
+  tell(error.message);
+}
+
+function tell(text, good = false) {
+  toast.textContent = text;
+  toast.classList.toggle('good', good);
   toast.hidden = false;
-  clearTimeout(fail.timer);
-  fail.timer = setTimeout(() => { toast.hidden = true; }, 6000);
+  clearTimeout(tell.timer);
+  tell.timer = setTimeout(() => { toast.hidden = true; }, 6000);
 }
 
 async function act(path, body, button) {
@@ -96,9 +103,10 @@ function rating(task) {
 }
 
 const ledgerTable = rows => rows.length ? h('div.panel.scroll', {}, h('table', {},
-  h('thead', {}, h('tr', {}, ['Timestamp', 'Agent Name', 'Task Performed', 'Output Status'].map(c => h('th', {}, c)))),
-  h('tbody', {}, rows.map(r => h('tr', {}, h('td.time', {}, r.time), h('td', {}, r.agent), h('td', {}, r.task), h('td', {}, tag(r.status, tone(r.status)))))))) :
-  h('p.panel.empty', {}, 'Nothing here yet. A row appears after every finished job.');
+  h('thead', {}, h('tr', {}, ['Task ID', 'Timestamp', 'Assigned By', 'Agent Name', 'Task Description', 'Priority', 'Status', 'Result', 'Completion Time'].map(c => h('th', {}, c)))),
+  h('tbody', {}, rows.map(r => h('tr', {}, h('td.time', {}, r.ref), h('td.time', {}, r.time), h('td', {}, r.assigned_by), h('td', {}, r.agent), h('td.wide', {}, r.task), h('td', {}, r.priority), h('td', {}, tag(r.status, tone(r.status))),
+    h('td', {}, r.link ? h('a', { href: r.link }, 'Open') : ''), h('td.time', {}, r.finished)))))) :
+  h('p.panel.empty', {}, 'Nothing here yet. A row appears with every new task.');
 
 // Client portal
 
@@ -122,7 +130,8 @@ const portal = {
     const task = data.tasks.find(t => t.id === Number(id) && t.status === 'done');
     if (task) return [h('p', {}, h('a', { href: '#work' }, 'Back to all work')), h('article.panel.pad.stack', {},
       h('div', {}, h('h1', {}, task.title), h('p.soft', {}, `${task.agent}, finished ${when(task.updated)}`)),
-      task.check_note ? h('p', {}, task.check_note) : null, markdown(task.result), rating(task))];
+      markdown(task.result), h('div.row.noprint', {}, h('button.button.quiet', { type: 'button', onclick: () => save(task) }, 'Download'),
+        h('button.button.quiet', { type: 'button', onclick: () => print() }, 'Print or save as PDF')), rating(task))];
     const group = (title, tasks, empty) => h('section.panel', {}, h('h2.pad', {}, title), tasks.length ? h('div.list', {}, tasks.map(t => {
       const inside = [h('span.row.between', {}, h('strong', {}, t.title), label(TASK[t.status])), h('span.soft.small', {}, `${t.agent}, ${when(t.updated)}`), t.rating ? stars(t.rating) : null];
       return t.status === 'done' ? h('a.item', { href: '#work/' + t.id }, inside) : h('div.stack', {}, inside);
@@ -137,15 +146,51 @@ const portal = {
       : h('p.panel.empty', {}, 'No posts yet. Ask your social media manager for a draft.')],
     () => data.posts.filter(p => p.status === 'draft').length],
   report: ['Report', () => reportView({ ...data.client, tasks: data.tasks, posts: data.posts, scores: data.scores, summaries: data.summaries }, () => draw(true), () => null)],
-  plan: ['Plan', () => [h('h1', {}, 'Plan'), h('label.panel.pad.switch', {}, h('input', { type: 'checkbox', checked: data.client.notify === 1, onchange: e => act('notify', { on: e.target.checked }) }),
-    h('span', {}, 'Email me when work is ready', h('small', {}, 'To ' + data.user.email))), h('p', {}, 'The change works at once. This is a student project, so no payment is taken.'),
+  proposals: ['Proposals', () => [h('h1', {}, 'Proposals'), data.proposals.length ? data.proposals.map(p => h('article.panel.pad.stack', {},
+    h('div.row.between', {}, h('h2', {}, p.title), label(PROPOSAL[p.status])),
+    h('p.soft', {}, `${data.plans.find(x => x.id === p.plan).name} plan, ${data.currency}${p.price} a month. ${when(p.updated)}`), markdown(p.content),
+    p.status === 'Sent' ? h('div.row', {}, button('Accept', 'proposal', { id: p.id, accept: true }), button('Decline', 'proposal', { id: p.id, accept: false }, '.quiet')) : null))
+    : h('p.panel.empty', {}, 'No proposals yet. Ask your client manager if you need something bigger.')],
+    () => data.proposals.filter(p => p.status === 'Sent').length],
+  plan: ['Plan', () => [h('h1', {}, 'Plan'), h('p', {}, 'The change works at once. This is a student project, so no payment is taken.'),
     h('div.plans', {}, data.plans.map(p => {
       const current = p.id === data.client.plan;
       const card = planCard(p, data.currency, false, current ? h('p', {}, h('strong', {}, 'Your current plan')) : button('Switch to ' + p.name, 'plan', { plan: p.id }, '.quiet'));
       if (current) card.classList.add('current');
       return card;
     }))]],
+  account: ['Account', accountPage],
 };
+
+function save(task) {
+  const url = URL.createObjectURL(new Blob([`# ${task.title}\n\n${task.result}\n`], { type: 'text/markdown' }));
+  h('a', { href: url, download: task.title.replace(/[^\w -]+/g, '').trim().slice(0, 60) + '.md' }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function accountPage() {
+  const c = data.client, now = { company: c.company, website: c.website, about: c.about, name: data.user.name, old: '', new: '' };
+  for (const [k, v] of Object.entries(now)) drafts['my-' + k] ??= v;
+  const typed = keys => Object.fromEntries(keys.map(k => [k, drafts['my-' + k]]));
+  const line = (name, key, props) => h('label', {}, name, field('input', 'my-' + key, { required: true, maxlength: 200, ...props }));
+  const submit = (path, keys, text) => async e => {
+    e.preventDefault();
+    if (!await act(path, typed(keys), e.submitter)) return;
+    for (const k of keys) delete drafts['my-' + k];
+    draw(true);
+    tell(text, true);
+  };
+  return [h('h1', {}, 'Account'),
+    h('form.panel.pad.form', { onsubmit: submit('account', ['company', 'website', 'about', 'name'], 'Saved') }, h('h2', {}, 'Company'),
+      h('div.two', {}, line('Company', 'company', { maxlength: 100 }), line('Website', 'website', { required: false })),
+      h('label', {}, 'What you do', h('small', {}, 'The team reads this before every task'), field('textarea', 'my-about', { rows: 3, maxlength: 600 })),
+      line('Your name', 'name', { maxlength: 100 }), h('div', {}, h('button.button', {}, 'Save'))),
+    h('label.panel.pad.switch', {}, h('input', { type: 'checkbox', checked: c.notify === 1, onchange: e => act('notify', { on: e.target.checked }) }),
+      h('span', {}, 'Email me when work is ready', h('small', {}, 'To ' + data.user.email))),
+    h('form.panel.pad.form', { onsubmit: submit('password', ['old', 'new'], 'The password is changed') }, h('h2', {}, 'Password'),
+      h('div.two', {}, line('Current password', 'old', { type: 'password', autocomplete: 'current-password' }), line('New password', 'new', { type: 'password', minlength: 8, autocomplete: 'new-password' })),
+      h('div', {}, h('button.button.quiet', {}, 'Change password')))];
+}
 
 // Admin panel
 
@@ -167,19 +212,33 @@ function deskView(id, kind) {
       composer(`admin-${kind}-${c.id}`, c.ai_paused ? 'Write to the client' : 'Write to the client. The AI will step back', text => act('admin/send', { client: c.id, desk: kind, text }))))];
 }
 
+let editing = 0;
+const filters = { agent: '', status: '', priority: '', since: '' };
+
 function taskPage(task) {
   const note = field('textarea', 'note-' + task.id, { rows: 2, maxlength: 1000, 'aria-label': 'What to change', placeholder: 'What should be changed?' });
-  if (drafts['note-' + task.id] === undefined && task.check_status === 'Needs review') note.value = task.check_note;
+  if (drafts['note-' + task.id] === undefined && task.status === 'review' && task.check_status === 'Needs review') note.value = task.check_note;
+  const step = (text, action, kind) => button(text, 'admin/task-action', { id: task.id, action }, kind);
+  const withNote = action => async e => { if (await act('admin/task-action', { id: task.id, action, note: note.value }, e.submitter || e.currentTarget)) delete drafts['note-' + task.id]; };
+  const stop = () => { editing = 0; delete drafts.result; draw(true); };
+  const about = [['Task ID', `${data.prefix}-${task.id}`], ['For', task.company], ['Employee', task.agent_title], ['Assigned by', task.assigned_by], ['Priority', task.priority], ['Deadline', task.deadline || 'None'], ...(task.after ? [['Needs', h('a', { href: '#tasks/' + task.after }, `the result of ${data.prefix}-${task.after}`)]] : []),
+    ['Created', when(task.created)], ['Started', task.started ? when(task.started) : 'Not yet'], ['Completed', task.finished ? when(task.finished) : 'Not yet']];
   return [h('p', {}, h('a', { href: '#tasks' }, 'Back to all tasks')), h('article.panel.pad.stack', {},
     h('div.row.between', {}, h('h1', {}, task.title), label(TASK[task.status])),
-    h('p.soft', {}, `${task.company}. ${task.agent_title}, updated ${when(task.updated)}`), h('p', {}, task.brief),
-    task.status === 'new' || task.status === 'failed' ? h('div.row', {}, button('Start work', 'admin/task-action', { id: task.id, action: 'run' }), button('Cancel task', 'admin/task-action', { id: task.id, action: 'cancel' }, '.quiet')) : null,
+    h('dl', {}, about.map(([a, b]) => [h('dt', {}, a), h('dd', {}, b)])), h('p', {}, task.brief),
+    task.status === 'new' ? h('div.row', {}, task.go ? h('p.soft', {}, 'In the queue. It starts when an employee is free.') : step('Start work', 'run'), step('Cancel task', 'cancel', '.quiet')) : null,
     task.status === 'running' ? h('p.typing', {}, `${task.agent_title} is working, then the Project Manager checks the result. This takes a minute or two`) : null,
-    task.status === 'failed' ? h('p.error', {}, task.check_note) : null,
+    task.status === 'blocked' ? h('form.form', { onsubmit: e => { e.preventDefault(); withNote('unblock')(e); } }, h('p.error', {}, task.check_note || 'Blocked'), note,
+      h('div.row', {}, h('button.button', {}, 'Answer and start again'), step('Start again as it is', 'run', '.quiet'), step('Cancel task', 'cancel', '.quiet'))) : null,
     task.status === 'review' ? h('section.stack', {}, h('div.row', {}, tag('Project Manager: ' + task.check_status, tone(task.check_status)), h('span', {}, task.check_note)),
-      h('div.row', {}, button('Approve and send to client', 'admin/task-action', { id: task.id, action: 'approve' })),
-      h('form.form', { onsubmit: async e => { e.preventDefault(); if (await act('admin/task-action', { id: task.id, action: 'return', note: note.value }, e.submitter)) delete drafts['note-' + task.id]; } }, note, h('div', {}, h('button.button.quiet', {}, 'Send back to the employee')))) : null),
-  task.result ? h('section.panel.pad', {}, markdown(task.result)) : null,
+      h('div.row', {}, step(task.client_id ? 'Approve and send to client' : 'Approve', 'approve'),
+        h('button.button.quiet', { type: 'button', onclick: () => { editing = task.id; drafts.result = task.result; draw(true); } }, 'Edit the result')),
+      h('form.form', { onsubmit: e => { e.preventDefault(); withNote('return')(e); } }, note, h('div.row', {}, h('button.button.quiet', {}, 'Send back to the employee'),
+        h('button.button.quiet', { type: 'button', onclick: withNote('block') }, 'Mark as blocked')))) : null),
+  editing === task.id && task.status === 'review' ? h('form.panel.pad.form', { onsubmit: async e => { e.preventDefault(); if (await act('admin/task-action', { id: task.id, action: 'edit', result: drafts.result }, e.submitter)) stop(); } },
+    field('textarea', 'result', { rows: 18, maxlength: 20000, 'aria-label': 'Result', required: true }),
+    h('div.row', {}, h('button.button', {}, 'Save'), h('button.button.quiet', { type: 'button', onclick: stop }, 'Cancel')))
+    : task.result ? h('section.panel.pad', {}, markdown(task.result)) : null,
   task.rating ? h('section.panel.pad.stack', {}, h('h2', {}, 'Rating from the client'), stars(task.rating), task.feedback ? h('p', {}, task.feedback) : null) : null];
 }
 
@@ -187,12 +246,13 @@ const admin = {
   overview: ['Overview', () => {
     const count = s => data.tasks.filter(t => t.status === s);
     const todo = [...data.clients.filter(waits).map(c => [`${c.company} needs a person in the chat`, '#desk/' + c.id]),
-      ...count('review').map(t => [`Approve: ${t.title}`, '#tasks/' + t.id]), ...count('failed').map(t => [`Failed: ${t.title}`, '#tasks/' + t.id]),
-      ...count('new').map(t => [`Start: ${t.title}`, '#tasks/' + t.id]), ...data.posts.filter(p => p.status === 'approved').map(p => [`Publish the approved ${p.network} post for ${p.company}`, '#social'])];
+      ...count('review').map(t => [`Approve: ${t.title}`, '#tasks/' + t.id]), ...count('blocked').map(t => [`Blocked: ${t.title}`, '#tasks/' + t.id]),
+      ...count('new').filter(t => !t.go).map(t => [`Start: ${t.title}`, '#tasks/' + t.id]), ...data.posts.filter(p => p.status === 'approved').map(p => [`Publish the approved ${p.network} post for ${p.company}`, '#social']),
+      ...data.sales.proposals.filter(p => p.status === 'Draft').map(p => [`Approve the proposal: ${p.title}`, '#sales/' + p.lead_id])];
     const number = (n, text) => h('div', {}, h('b', {}, n), text);
     return [h('h1', {}, 'Overview'),
       h('section.numbers', {}, number(data.clients.length, data.clients.length === 1 ? 'client' : 'clients'), number(data.currency + data.income, 'a month in plans, no real payments'),
-        number(count('done').length, 'tasks finished'), number(`${data.ai_calls} of ${data.ai_limit}`, 'AI calls used today')),
+        number(count('running').length, 'in progress'), number(count('blocked').length, 'blocked'), number(count('done').length, 'completed'), number(data.numbers.sales.leads_today.length, 'leads today'), number(`${data.ai_calls} of ${data.ai_limit}`, 'AI calls used today')),
       h('section.panel', {}, h('h2.pad', {}, 'Waiting for you'), todo.length ? h('div.list', {}, todo.map(([text, href]) => h('a.item', { href }, text))) : h('p.empty', {}, 'Nothing is waiting. New requests and results will appear here.')),
       h('h2', {}, 'Latest work'), ledgerTable(data.ledger.slice(0, 6))];
   }],
@@ -204,24 +264,39 @@ const admin = {
   tasks: ['Tasks', id => {
     const task = data.tasks.find(t => t.id === Number(id));
     if (task) return taskPage(task);
-    if (id === 'new') return newTask();
+    if (id === 'new') return newTask(route()[2]);
     const column = (title, statuses) => {
-      const list = data.tasks.filter(t => statuses.includes(t.status));
+      const f = filters, list = data.tasks.filter(t => statuses.includes(t.status) && (!f.agent || t.agent === f.agent) && (!f.priority || t.priority === f.priority) && t.created.slice(0, 10) >= f.since);
       return h('section', {}, h('h2', {}, `${title} (${list.length})`), list.map(t => h('a.panel.card', { href: '#tasks/' + t.id }, h('strong', {}, t.title),
-        h('span.small.soft', {}, `${t.company}, ${t.agent_title}`), t.status === 'failed' ? h('span', {}, label(TASK.failed)) : t.status === 'review' ? h('span', {}, tag('Check: ' + t.check_status, tone(t.check_status))) : null)));
+        h('span.small.soft', {}, `${data.prefix}-${t.id}, ${t.agent_title}, for ${t.company}`),
+        h('span.row', {}, t.priority === 'Normal' ? null : tag(t.priority, t.priority === 'High' ? 'bad' : ''), t.deadline && t.status !== 'done' ? tag('By ' + t.deadline, t.deadline < dayOf(new Date()) ? 'bad' : '') : null,
+          t.status === 'review' ? tag('Check: ' + t.check_status, tone(t.check_status)) : t.status === 'new' && !t.go ? tag('Not started', 'warn') : null),
+        h('span.small.soft', {}, t.status === 'done' ? 'Completed ' + when(t.finished) : 'Created ' + when(t.created)))));
     };
+    const choose = (name, key, list) => h('label.small', {}, name, h('select', { onchange: e => { filters[key] = e.target.value; draw(true); } }, [['', 'All'], ...list].map(([id, text]) => h('option', { value: id, selected: filters[key] === id }, text))));
+    const all = [['new', 'Queued'], ['running', 'In progress'], ['review', 'To approve'], ['blocked', 'Blocked'], ['done', 'Completed']];
     return [h('div.row.between', {}, h('h1', {}, 'Tasks'), h('a.button', { href: '#tasks/new' }, 'New task')),
-      h('div.kanban', {}, column('To start', ['new', 'failed']), column('In progress', ['running']), column('To approve', ['review']), column('Done', ['done']))];
-  }, () => data.tasks.filter(t => ['new', 'failed', 'review'].includes(t.status)).length],
+      h('div.filters', {}, choose('Employee', 'agent', data.team.map(a => [a.name, a.title])), choose('Status', 'status', all), choose('Priority', 'priority', data.priorities.map(p => [p, p])),
+        h('label.small', {}, 'Created since', h('input', { type: 'date', value: filters.since, onchange: e => { filters.since = e.target.value; draw(true); } }))),
+      h('div.kanban', {}, all.filter(([id]) => !filters.status || id === filters.status).map(([id, text]) => column(text, [id])))];
+  }, () => data.tasks.filter(t => ['blocked', 'review'].includes(t.status) || (t.status === 'new' && !t.go)).length],
   clients: ['Clients', id => clientPage(data.clients.find(c => c.id === Number(id))) || [h('h1', {}, 'Clients'), h('div.panel.scroll', {}, h('table', {},
     h('thead', {}, h('tr', {}, ['Company', 'Contact', 'Plan', 'Tasks', 'Posts', 'Site score', 'Client since'].map(c => h('th', {}, c)))),
     h('tbody', {}, data.clients.map(c => h('tr', {}, h('td', {}, h('a', { href: '#clients/' + c.id }, h('strong', {}, c.company)), h('div.small.soft', {}, c.website || 'No website')),
       h('td', {}, c.contact, h('div.small.soft', {}, c.email)), h('td', {}, `${c.plan_name}, ${data.currency}${c.price}`),
       h('td', {}, `${c.usage.tasks_used} of ${c.usage.tasks_limit}`), h('td', {}, c.usage.posts_limit ? `${c.usage.posts_used} of ${c.usage.posts_limit}` : 'Not included'), h('td', {}, c.scores.at(-1)?.score ?? 'No checks'), h('td.time', {}, c.created.slice(0, 10)))))))]],
-  team: ['Team', () => [h('h1', {}, 'Team'), h('ul.panel.list', {}, data.team.map(a => h('li.stack', {},
-    h('div.row.between', {}, h('h2', {}, a.title), h('span.row', {}, a.rating.count ? [stars(a.rating.average), h('span.small', {}, `${a.rating.average} from ${plural(a.rating.count, 'rating')}`)] : null, a.busy ? tag('Working now', 'work') : tag('Free'))),
-    h('p.small.soft', {}, a.last ? `Last: ${a.last.task}, ${when(a.last.time)}, ${a.last.status}` : 'No jobs from clients yet. Daily report: ' + a.task.toLowerCase()))))]],
-  ledger: ['Ledger', () => [h('h1', {}, 'Ledger'), h('p', {}, 'Jobs done for clients in the portal. The same rows go to ledger.csv and, when it is connected, to the Google Sheet.'), ledgerTable(data.ledger)]],
+  team: ['Team', () => [h('h1', {}, 'Team'), h('div.people', {}, data.team.map(a => {
+    const n = data.numbers.team.find(x => x.name === a.name), doing = data.tasks.find(t => t.agent === a.name && t.status === 'running'), busy = a.busy || doing;
+    const last = a.last?.task || data.tasks.find(t => t.agent === a.name)?.title;
+    const small = (value, text) => h('div', {}, h('b', {}, value), text);
+    return h('article.panel.pad.stack', {}, h('div.row.between', {}, h('h2', {}, a.title), busy ? tag('Working', 'work') : n.blocked ? tag('Blocked', 'bad') : tag('Free')), h('p.small.soft', {}, a.task),
+      h('p', {}, doing ? ['Now: ', h('a', { href: '#tasks/' + doing.id }, doing.title)] : busy ? 'Now: answering a message' : last ? `Last: ${last}` : 'No tasks yet'),
+      h('div.numbers.tight', {}, small(n.completed_today, 'done today'), small(n.completed_this_week, 'this week'), small(n.open, 'open')),
+      a.rating.count ? h('span.row', {}, stars(a.rating.average), h('span.small', {}, `${a.rating.average} from ${plural(a.rating.count, 'rating')}`)) : null,
+      h('div.row', {}, h('a.button.quiet', { href: '#team-chat/' + a.name }, 'Chat'), h('a.button.quiet', { href: '#tasks/new/' + a.name }, 'Give a task')));
+  }))]],
+  ledger: ['Ledger', () => [h('h1', {}, 'Ledger'), h('p', {}, 'One row for every task, updated when the status changes. The same rows go to the Google Sheet.'),
+    h('div.row.between', {}, h('p.small.soft', {}, 'Google Sheet: ' + data.sheet), h('a.button.quiet', { href: '/api/admin/export/tasks.csv', download: '' }, 'Download CSV')), ledgerTable(data.ledger)]],
   emails: ['Emails', () => [h('h1', {}, 'Emails'), h('p', {}, 'Clients get an email when work is ready, if they asked for it. You get one when a client signs up or needs a person. They leave through your Google script.'),
     data.mails.length ? h('div.panel.scroll', {}, h('table', {}, h('thead', {}, h('tr', {}, ['Time', 'To', 'Subject', 'Status'].map(c => h('th', {}, c)))),
       h('tbody', {}, data.mails.map(m => h('tr', {}, h('td.time', {}, m.created), h('td', {}, m.recipient === 'owner' ? 'You' : m.recipient), h('td', {}, m.subject), h('td', {}, tag(m.status, m.status === 'Sent' ? 'ok' : '')))))))
@@ -235,25 +310,33 @@ function clientPage(c) {
     h('p.noprint', {}, c.about), ...reportView({ ...c, tasks: data.tasks.filter(t => t.client_id === c.id), posts: data.posts.filter(p => p.client_id === c.id) }, () => draw(true), summary)];
 }
 
-function newTask() {
+function newTask(who) {
+  if (newTask.who !== who && data.team.some(a => a.name === who)) drafts['new-agent'] = who;
+  newTask.who = who;
   const options = list => list.map(([id, text]) => h('option', { value: id }, text));
   const form = h('form.panel.pad.form', { onsubmit: async e => {
     e.preventDefault();
     const f = form.elements;
-    const made = await act('admin/task', { client: Number(f.client.value), agent: f.agent.value, title: f.title.value, brief: f.brief.value }, e.submitter);
+    const made = await act('admin/task', { client: Number(f.client.value), agent: f.agent.value, title: f.title.value, brief: f.brief.value,
+      priority: f.priority.value, deadline: f.deadline.value, later: f.later.checked }, e.submitter);
     if (made) { for (const k of Object.keys(drafts)) if (k.startsWith('new-')) delete drafts[k]; location.hash = 'tasks/' + made.id; }
   } },
-  h('div.two', {}, h('label', {}, 'Client', field('select', 'new-client', { name: 'client' }, options(data.clients.map(c => [c.id, c.company])))),
-    h('label', {}, 'Employee', field('select', 'new-agent', { name: 'agent' }, options(data.workers.map(w => [w, data.team.find(a => a.name === w).title]))))),
+  h('div.two', {}, h('label', {}, 'Client', field('select', 'new-client', { name: 'client' }, options([[0, 'Our own agency'], ...data.clients.map(c => [c.id, c.company])]))),
+    h('label', {}, 'Employee', field('select', 'new-agent', { name: 'agent' }, options([...data.team].reverse().map(a => [a.name, a.title]))))),
   h('label', {}, 'Task', field('input', 'new-title', { name: 'title', maxlength: 120, required: true })),
   h('label', {}, 'Brief', h('small', {}, 'Everything the employee needs to know'), field('textarea', 'new-brief', { name: 'brief', rows: 5, maxlength: 4000, required: true })),
-  h('div', {}, h('button.button', {}, 'Create task')));
+  h('div.two', {}, h('label', {}, 'Priority', field('select', 'new-priority', { name: 'priority' }, data.priorities.map(p => h('option', { value: p, selected: p === 'Normal' }, p)))),
+    h('label', {}, 'Deadline, if there is one', field('input', 'new-deadline', { type: 'date', name: 'deadline', min: dayOf(new Date()) }))),
+  h('label.switch', {}, h('input', { type: 'checkbox', name: 'later' }), h('span', {}, 'Do not start yet')),
+  h('div', {}, h('button.button', {}, 'Assign the task')));
   return [h('p', {}, h('a', { href: '#tasks' }, 'Back to all tasks')), h('h1', {}, 'New task'), form];
 }
 
 // Drawing
 
-const pages = ADMIN ? admin : portal;
+const office = officePages({ data: () => data, act, button, field, drafts, draw, chatLog, composer });
+const pages = ADMIN ? { overview: admin.overview, 'team-chat': office['team-chat'], tasks: admin.tasks, team: admin.team, reports: office.reports, sales: office.sales,
+  desk: admin.desk, social: admin.social, clients: admin.clients, users: office.users, ledger: admin.ledger, emails: admin.emails } : portal;
 
 function draw(force) {
   const [wanted, id] = route(), page = pages[wanted] ? wanted : Object.keys(pages)[0];

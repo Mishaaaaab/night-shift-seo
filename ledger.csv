@@ -1,49 +1,49 @@
-Timestamp,Agent Name,Task Performed,Output Status
-2026-12-15 18:19:18,Lead Researcher,"Research the niche, competitors and search intent",Done
-2026-12-15 18:19:39,Technical Auditor,Audit the site and write fixes,Needs review
-2026-12-15 18:19:55,Performance Analyst,Analyse site metrics and bottlenecks,Done
-2026-12-15 18:20:55,Content Writer,Write metadata and one new article,Done
-2026-12-15 18:21:05,Campaign Builder,Build a four-week campaign plan,Done
-2026-12-15 18:21:16,Support Triage,Sort the inbox and draft replies,Needs review
-2026-12-15 18:21:31,Outbound Strategist,Score leads and define target accounts,Done
-2026-12-15 18:21:59,Project Manager,"Audit all agents, log the ledger, write the daily bulletin",Done
-2026-12-15 18:23:18,Lead Researcher,"Research the niche, competitors and search intent",Done
-2026-12-15 18:23:53,Technical Auditor,Audit the site and write fixes,Done
-2026-12-15 18:24:02,Performance Analyst,Analyse site metrics and bottlenecks,Done
-2026-12-15 18:25:42,Content Writer,Write metadata and one new article,Done
-2026-12-15 18:25:51,Campaign Builder,Build a four-week campaign plan,Done
-2026-12-15 18:26:03,Support Triage,Sort the inbox and draft replies,Done
-2026-12-15 18:26:18,Outbound Strategist,Score leads and define target accounts,Needs review
-2026-12-15 18:26:49,Project Manager,"Audit all agents, log the ledger, write the daily bulletin",Done
-2026-12-15 18:39:05,Lead Researcher,"Research the niche, competitors and search intent",Needs review
-2026-12-15 18:39:35,Technical Auditor,Audit the site and write fixes,Done
-2026-12-15 18:39:53,Performance Analyst,Analyse site metrics and bottlenecks,Done
-2026-12-15 18:40:37,Content Writer,Write metadata and one new article,Done
-2026-12-15 18:40:47,Campaign Builder,Build a four-week campaign plan,Done
-2026-12-15 18:40:58,Support Triage,Sort the inbox and draft replies,Done
-2026-12-15 18:41:13,Outbound Strategist,Score leads and define target accounts,Done
-2026-12-15 18:41:44,Project Manager,"Audit all agents, log the ledger, write the daily bulletin",Done
-2026-12-15 18:48:17,Lead Researcher,"Research the niche, competitors and search intent",Done
-2026-12-15 18:48:52,Technical Auditor,Audit the site and write fixes,Done
-2026-12-15 18:49:09,Performance Analyst,Analyse site metrics and bottlenecks,Done
-2026-12-15 18:49:24,Content Writer,Write metadata and one new article,Done
-2026-12-15 18:49:35,Campaign Builder,Build a four-week campaign plan,Done
-2026-12-15 18:49:47,Support Triage,Sort the inbox and draft replies,Needs review
-2026-12-15 18:50:04,Outbound Strategist,Score leads and define target accounts,Done
-2026-12-15 18:50:39,Project Manager,"Audit all agents, log the ledger, write the daily bulletin",Done
-2026-12-15 18:57:40,Lead Researcher,"Research the niche, competitors and search intent",Done
-2026-12-15 18:57:54,Technical Auditor,Audit the site and write fixes,Done
-2026-12-15 18:58:02,Performance Analyst,Analyse site metrics and bottlenecks,Done
-2026-12-15 18:59:23,Content Writer,Write metadata and one new article,Done
-2026-12-15 18:59:32,Campaign Builder,Build a four-week campaign plan,Done
-2026-12-15 18:59:45,Support Triage,Sort the inbox and draft replies,Done
-2026-12-15 19:00:00,Outbound Strategist,Score leads and define target accounts,Done
-2026-12-15 19:00:27,Project Manager,"Audit all agents, log the ledger, write the daily bulletin",Done
-2026-12-16 14:35:30,Lead Researcher,"Research the niche, competitors and search intent",Done
-2026-12-16 14:35:45,Technical Auditor,Audit the site and write fixes,Done
-2026-12-16 14:35:59,Performance Analyst,Analyse site metrics and bottlenecks,Done
-2026-12-16 14:36:25,Content Writer,Write metadata and one new article,Needs review
-2026-12-16 14:36:40,Campaign Builder,Build a four-week campaign plan,Done
-2026-12-16 14:36:55,Support Triage,Sort the inbox and draft replies,Done
-2026-12-16 14:37:18,Outbound Strategist,Score leads and define target accounts,Needs review
-2026-12-16 14:38:16,Project Manager,"Audit all agents, log the ledger, write the daily bulletin",Done
+Task ID,Timestamp,Assigned By,Agent Name,Task Description,Priority,Status,Output / Result Link,Completion Time
+D20261215-01,2026-12-15 18:19:18,Daily run,Lead Researcher,"Research the niche, competitors and search intent",Normal,Completed,,2026-12-15 18:19:18
+D20261215-02,2026-12-15 18:19:39,Daily run,Technical Auditor,Audit the site and write fixes,Normal,To Approve,,
+D20261215-03,2026-12-15 18:19:55,Daily run,Performance Analyst,Analyse site metrics and bottlenecks,Normal,Completed,,2026-12-15 18:19:55
+D20261215-04,2026-12-15 18:20:55,Daily run,Content Writer,Write metadata and one new article,Normal,Completed,,2026-12-15 18:20:55
+D20261215-05,2026-12-15 18:21:05,Daily run,Campaign Builder,Build a four-week campaign plan,Normal,Completed,,2026-12-15 18:21:05
+D20261215-06,2026-12-15 18:21:16,Daily run,Support Triage,Sort the inbox and draft replies,Normal,To Approve,,
+D20261215-07,2026-12-15 18:21:31,Daily run,Outbound Strategist,Score leads and define target accounts,Normal,Completed,,2026-12-15 18:21:31
+D20261215-08,2026-12-15 18:21:59,Daily run,Project Manager,"Audit all agents, log the ledger, write the daily bulletin",Normal,Completed,,2026-12-15 18:21:59
+D20261215-09,2026-12-15 18:23:18,Daily run,Lead Researcher,"Research the niche, competitors and search intent",Normal,Completed,,2026-12-15 18:23:18
+D20261215-10,2026-12-15 18:23:53,Daily run,Technical Auditor,Audit the site and write fixes,Normal,Completed,,2026-12-15 18:23:53
+D20261215-11,2026-12-15 18:24:02,Daily run,Performance Analyst,Analyse site metrics and bottlenecks,Normal,Completed,,2026-12-15 18:24:02
+D20261215-12,2026-12-15 18:25:42,Daily run,Content Writer,Write metadata and one new article,Normal,Completed,,2026-12-15 18:25:42
+D20261215-13,2026-12-15 18:25:51,Daily run,Campaign Builder,Build a four-week campaign plan,Normal,Completed,,2026-12-15 18:25:51
+D20261215-14,2026-12-15 18:26:03,Daily run,Support Triage,Sort the inbox and draft replies,Normal,Completed,,2026-12-15 18:26:03
+D20261215-15,2026-12-15 18:26:18,Daily run,Outbound Strategist,Score leads and define target accounts,Normal,To Approve,,
+D20261215-16,2026-12-15 18:26:49,Daily run,Project Manager,"Audit all agents, log the ledger, write the daily bulletin",Normal,Completed,,2026-12-15 18:26:49
+D20261215-17,2026-12-15 18:39:05,Daily run,Lead Researcher,"Research the niche, competitors and search intent",Normal,To Approve,,
+D20261215-18,2026-12-15 18:39:35,Daily run,Technical Auditor,Audit the site and write fixes,Normal,Completed,,2026-12-15 18:39:35
+D20261215-19,2026-12-15 18:39:53,Daily run,Performance Analyst,Analyse site metrics and bottlenecks,Normal,Completed,,2026-12-15 18:39:53
+D20261215-20,2026-12-15 18:40:37,Daily run,Content Writer,Write metadata and one new article,Normal,Completed,,2026-12-15 18:40:37
+D20261215-21,2026-12-15 18:40:47,Daily run,Campaign Builder,Build a four-week campaign plan,Normal,Completed,,2026-12-15 18:40:47
+D20261215-22,2026-12-15 18:40:58,Daily run,Support Triage,Sort the inbox and draft replies,Normal,Completed,,2026-12-15 18:40:58
+D20261215-23,2026-12-15 18:41:13,Daily run,Outbound Strategist,Score leads and define target accounts,Normal,Completed,,2026-12-15 18:41:13
+D20261215-24,2026-12-15 18:41:44,Daily run,Project Manager,"Audit all agents, log the ledger, write the daily bulletin",Normal,Completed,,2026-12-15 18:41:44
+D20261215-25,2026-12-15 18:48:17,Daily run,Lead Researcher,"Research the niche, competitors and search intent",Normal,Completed,,2026-12-15 18:48:17
+D20261215-26,2026-12-15 18:48:52,Daily run,Technical Auditor,Audit the site and write fixes,Normal,Completed,,2026-12-15 18:48:52
+D20261215-27,2026-12-15 18:49:09,Daily run,Performance Analyst,Analyse site metrics and bottlenecks,Normal,Completed,,2026-12-15 18:49:09
+D20261215-28,2026-12-15 18:49:24,Daily run,Content Writer,Write metadata and one new article,Normal,Completed,,2026-12-15 18:49:24
+D20261215-29,2026-12-15 18:49:35,Daily run,Campaign Builder,Build a four-week campaign plan,Normal,Completed,,2026-12-15 18:49:35
+D20261215-30,2026-12-15 18:49:47,Daily run,Support Triage,Sort the inbox and draft replies,Normal,To Approve,,
+D20261215-31,2026-12-15 18:50:04,Daily run,Outbound Strategist,Score leads and define target accounts,Normal,Completed,,2026-12-15 18:50:04
+D20261215-32,2026-12-15 18:50:39,Daily run,Project Manager,"Audit all agents, log the ledger, write the daily bulletin",Normal,Completed,,2026-12-15 18:50:39
+D20261215-33,2026-12-15 18:57:40,Daily run,Lead Researcher,"Research the niche, competitors and search intent",Normal,Completed,https://github.com/Mishaaaaab/night-shift-seo/blob/main/reports/2026-12-15/lead-researcher.md,2026-12-15 18:57:40
+D20261215-34,2026-12-15 18:57:54,Daily run,Technical Auditor,Audit the site and write fixes,Normal,Completed,https://github.com/Mishaaaaab/night-shift-seo/blob/main/reports/2026-12-15/technical-auditor.md,2026-12-15 18:57:54
+D20261215-35,2026-12-15 18:58:02,Daily run,Performance Analyst,Analyse site metrics and bottlenecks,Normal,Completed,https://github.com/Mishaaaaab/night-shift-seo/blob/main/reports/2026-12-15/performance-analyst.md,2026-12-15 18:58:02
+D20261215-36,2026-12-15 18:59:23,Daily run,Content Writer,Write metadata and one new article,Normal,Completed,https://github.com/Mishaaaaab/night-shift-seo/blob/main/reports/2026-12-15/content-writer.md,2026-12-15 18:59:23
+D20261215-37,2026-12-15 18:59:32,Daily run,Campaign Builder,Build a four-week campaign plan,Normal,Completed,https://github.com/Mishaaaaab/night-shift-seo/blob/main/reports/2026-12-15/campaign-builder.md,2026-12-15 18:59:32
+D20261215-38,2026-12-15 18:59:45,Daily run,Support Triage,Sort the inbox and draft replies,Normal,Completed,https://github.com/Mishaaaaab/night-shift-seo/blob/main/reports/2026-12-15/support-triage.md,2026-12-15 18:59:45
+D20261215-39,2026-12-15 19:00:00,Daily run,Outbound Strategist,Score leads and define target accounts,Normal,Completed,https://github.com/Mishaaaaab/night-shift-seo/blob/main/reports/2026-12-15/outbound-strategist.md,2026-12-15 19:00:00
+D20261215-40,2026-12-15 19:00:27,Daily run,Project Manager,"Audit all agents, log the ledger, write the daily bulletin",Normal,Completed,https://github.com/Mishaaaaab/night-shift-seo/blob/main/reports/2026-12-15/project-manager.md,2026-12-15 19:00:27
+D20261216-01,2026-12-16 14:35:30,Daily run,Lead Researcher,"Research the niche, competitors and search intent",Normal,Completed,https://github.com/Mishaaaaab/night-shift-seo/blob/main/reports/2026-12-16/lead-researcher.md,2026-12-16 14:35:30
+D20261216-02,2026-12-16 14:35:45,Daily run,Technical Auditor,Audit the site and write fixes,Normal,Completed,https://github.com/Mishaaaaab/night-shift-seo/blob/main/reports/2026-12-16/technical-auditor.md,2026-12-16 14:35:45
+D20261216-03,2026-12-16 14:35:59,Daily run,Performance Analyst,Analyse site metrics and bottlenecks,Normal,Completed,https://github.com/Mishaaaaab/night-shift-seo/blob/main/reports/2026-12-16/performance-analyst.md,2026-12-16 14:35:59
+D20261216-04,2026-12-16 14:36:25,Daily run,Content Writer,Write metadata and one new article,Normal,To Approve,https://github.com/Mishaaaaab/night-shift-seo/blob/main/reports/2026-12-16/content-writer.md,
+D20261216-05,2026-12-16 14:36:40,Daily run,Campaign Builder,Build a four-week campaign plan,Normal,Completed,https://github.com/Mishaaaaab/night-shift-seo/blob/main/reports/2026-12-16/campaign-builder.md,2026-12-16 14:36:40
+D20261216-06,2026-12-16 14:36:55,Daily run,Support Triage,Sort the inbox and draft replies,Normal,Completed,https://github.com/Mishaaaaab/night-shift-seo/blob/main/reports/2026-12-16/support-triage.md,2026-12-16 14:36:55
+D20261216-07,2026-12-16 14:37:18,Daily run,Outbound Strategist,Score leads and define target accounts,Normal,To Approve,https://github.com/Mishaaaaab/night-shift-seo/blob/main/reports/2026-12-16/outbound-strategist.md,
+D20261216-08,2026-12-16 14:38:16,Daily run,Project Manager,"Audit all agents, log the ledger, write the daily bulletin",Normal,Completed,https://github.com/Mishaaaaab/night-shift-seo/blob/main/reports/2026-12-16/project-manager.md,2026-12-16 14:38:16

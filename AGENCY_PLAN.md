@@ -17,7 +17,7 @@
 
 **Daily flow:** crawl the site → Lead Researcher → Technical Auditor → Performance Analyst → Content Writer → Social Media Manager → Client Manager → Outbound Strategist → Project Manager → Google Sheet → email.
 
-**Ledger columns:** Timestamp, Agent Name, Task Performed, Output Status (Done, Needs review or Failed).
+**Ledger columns:** Task ID, Timestamp, Assigned By, Agent Name, Task Description, Priority, Status (Queued, In Progress, To Approve, Blocked, Completed or Cancelled), Output / Result Link, Completion Time.
 
 **Why our own employees:** we compared them with the open source [ai-employees](https://github.com/markfulton/ai-employees) kits. Through the Claude API one of those costs about $19 to $27 a day by its author's figures, so we decided to use our own eight lighter employees. A task checked by the Project Manager costs about $0.08, and the whole agency about $2 a day at its limit of 60 AI calls. The comparison is in [README.md](README.md#why-we-use-our-own-employees).
 

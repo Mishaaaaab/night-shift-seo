@@ -22,6 +22,8 @@ if (data.role) {
   $('enter').textContent = data.role === 'admin' ? 'Admin panel' : 'My portal';
 }
 
+if (location.hash.length > 1) $(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' });  // the page was shorter when the browser looked for it
+
 $('check').addEventListener('submit', async event => {
   event.preventDefault();
   const button = event.target.querySelector('button');
@@ -36,6 +38,22 @@ $('check').addEventListener('submit', async event => {
       h('a.button', { href: '#plans' }, r.issues ? 'Let us fix it' : 'See plans')));
   } catch (e) {
     $('found').replaceChildren(h('div.found', {}, h('p.error', {}, e.message)));
+  }
+  button.disabled = false;
+});
+
+$('ask').addEventListener('submit', async event => {
+  event.preventDefault();
+  const form = event.target, button = form.querySelector('button'), note = $('asked');
+  button.disabled = true;
+  note.className = note.textContent = '';
+  try {
+    await api('lead', Object.fromEntries(new FormData(form)));
+    form.reset();
+    note.textContent = 'Thank you. We got your request and will answer by email.';
+  } catch (e) {
+    note.className = 'error';
+    note.textContent = e.message;
   }
   button.disabled = false;
 });

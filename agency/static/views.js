@@ -62,6 +62,32 @@ export function scoreChart(scores) {
     h('tbody', {}, points.slice().reverse().map(p => h('tr', {}, h('td.time', {}, when(p.time)), h('td', {}, p.score), h('td', {}, p.issues), h('td', {}, p.pages))))))));
 }
 
+// One bar for each name, with the number written next to it.
+export function bars(items) {
+  const most = Math.max(1, ...items.map(i => i[1]));
+  return h('ul.bars', {}, items.map(([name, n]) => {
+    const fill = h('i');
+    fill.style.width = n / most * 100 + '%';
+    return h('li', {}, h('span', {}, name), h('div.track', {}, fill), h('b', {}, n));
+  }));
+}
+
+// One column for each day. The number stands above a column, days without work stay empty.
+export function columns(items) {
+  const W = 640, H = 220, top = 26, bottom = 28, most = Math.max(1, ...items.map(i => i[1])), step = W / items.length, wide = Math.min(44, step * .7);
+  const drawing = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chart days', role: 'img', 'aria-label': items.map(([day, n]) => `${shortDay(day)}: ${n}`).join(', ') });
+  drawing.append(svg('line', { x1: 0, x2: W, y1: H - bottom, y2: H - bottom, class: 'grid' }));
+  items.forEach(([day, n], i) => {
+    const x = step * (i + .5), tall = n / most * (H - top - bottom);
+    if (n) {
+      drawing.append(svg('rect', { x: x - wide / 2, y: H - bottom - tall, width: wide, height: tall, rx: 3, class: 'column' }, svg('title', {}, `${shortDay(day)}: ${n}`)),
+        svg('text', { x, y: H - bottom - tall - 7, 'text-anchor': 'middle', class: 'value' }, n));
+    }
+    if (items.length < 10 || i % 5 === 2) drawing.append(svg('text', { x, y: H - 8, 'text-anchor': 'middle' }, shortDay(day)));
+  });
+  return drawing;
+}
+
 // Posts of one month. `name` says what to write in a cell, `open` is called with the chosen post.
 let month = thisMonth();
 export function calendar(posts, name, open, redraw) {

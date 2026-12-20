@@ -19,8 +19,10 @@ from datetime import datetime
 from site_audit import audit
 
 ROOT = pathlib.Path(__file__).resolve().parent
-COLUMNS = ["Timestamp", "Agent Name", "Task Performed", "Output Status"]
+COLUMNS = ["Task ID", "Timestamp", "Assigned By", "Agent Name", "Task Description", "Priority", "Status", "Output / Result Link", "Completion Time"]
 STATUSES = ["Done", "Needs review", "Failed"]
+LEDGER_STATUS = {"Done": "Completed", "Needs review": "To Approve", "Failed": "Blocked"}
+REPORTS = "https://github.com/Mishaaaaab/night-shift-seo/blob/main/reports"
 TIMEOUT = 900
 
 
@@ -96,6 +98,14 @@ def review(manager, agents, client, material, failed):
     return reviews, answer["bulletin"].strip()
 
 
+def next_number(day, path=ROOT / "ledger.csv"):
+    """Several runs on one day continue the numbers."""
+    if not path.exists():
+        return 1
+    with path.open(encoding="utf-8") as f:
+        return 1 + sum(r[0].startswith(f"D{day.replace('-', '')}-") for r in csv.reader(f) if r)
+
+
 def write_ledger(rows, path=ROOT / "ledger.csv"):
     is_new = not path.exists()
     with path.open("a", newline="", encoding="utf-8") as f:
@@ -106,18 +116,20 @@ def write_ledger(rows, path=ROOT / "ledger.csv"):
 
 
 def send_to_google(rows, bulletin, mail=None):
-    """Sends rows for the Sheet, or one email: {"to": address or "owner", "subject": ..., "text": ...}."""
+    """Sends ledger rows for the Sheet, or one email: {"to": address or "owner", "subject": ..., "text": ..., "html": ...}."""
     url, token = os.environ.get("GOOGLE_WEBHOOK_URL"), os.environ.get("GOOGLE_WEBHOOK_TOKEN")
     if not url or not token:
         return False, "not sent, because .env has no Google settings (README.md, step 3)"
-    body = json.dumps({"token": token, "rows": rows, "bulletin": bulletin, **({"mail": mail} if mail else {})}).encode()
+    body = json.dumps({"token": token, "tasks": rows, "bulletin": bulletin, **({"mail": mail} if mail else {})}).encode()
     request = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(request, timeout=60) as r:
             answer = json.loads(r.read())
     except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
         return False, f"FAILED: {type(e).__name__}. Check the web app address and its access setting"
-    return (True, "email sent" if mail else f"{answer['added']} rows added") if answer.get("ok") else (False, f"FAILED: {answer.get('error')}")
+    if "4 columns" in str(answer.get("error")):
+        return False, "FAILED: the Google script is old. Paste the new google/Code.gs (README.md, step 3)"
+    return (True, "email sent" if mail else f"{answer['saved']} rows saved") if answer.get("ok") else (False, f"FAILED: {answer.get('error')}")
 
 
 def main():
@@ -146,9 +158,10 @@ def main():
                 material[a["name"]] = (folder / a["output"]).read_text(encoding="utf-8")
         agents = [a for a in agents if a["name"] == args.only]
 
-    failed, finished = {}, {}
+    failed, started, finished = {}, {}, {}
     for number, agent in enumerate(agents, 1):
         print(f"[{number}/{len(registry['agents'])}] {agent['title']}: {agent['task']} ...")
+        started[agent["name"]] = now()
         try:
             report = ask_claude(agent, build_prompt(agent, registry["client"], material))
             (folder / agent["output"]).write_text(report + "\n", encoding="utf-8")
@@ -162,6 +175,7 @@ def main():
         return 1 if failed else 0
 
     print(f"[8/8] {manager['title']}: {manager['task']} ...")
+    started[manager["name"]] = now()
     try:
         reviews, bulletin = review(manager, agents, registry["client"], material, failed)
         manager_status = "Done"
@@ -172,14 +186,20 @@ def main():
         bulletin = "The Project Manager could not finish the audit today. Please check the reports by hand."
         manager_status = "Failed"
 
-    rows = [[finished[a["name"]], a["title"], a["task"], reviews[a["name"]][0]] for a in agents]
-    rows.append([now(), manager["title"], manager["task"], manager_status])
+    finished[manager["name"]] = now()
+    results = {**{a["name"]: reviews[a["name"]][0] for a in agents}, manager["name"]: manager_status}
+    number = next_number(folder.name)
+    rows = []
+    for i, a in enumerate([*agents, manager]):
+        status = LEDGER_STATUS[results[a["name"]]]
+        rows.append([f"D{folder.name.replace('-', '')}-{number + i:02}", started[a["name"]], "Daily run", a["title"], a["task"], "Normal", status,
+                     f"{REPORTS}/{folder.name}/{a['output']}", finished[a["name"]] if status == "Completed" else ""])
     lines = [f"# Daily report, {folder.name}", "", bulletin, "", "| Agent | Status | Note |", "|---|---|---|"]
     lines += [f"| {a['title']} | {reviews[a['name']][0]} | {reviews[a['name']][1].replace('|', '/')} |" for a in agents]
     (folder / manager["output"]).write_text("\n".join(lines) + "\n", encoding="utf-8")
     write_ledger(rows)
 
-    print("\n" + "\n".join(f"  {r[3]:<13}{r[1]}" for r in rows))
+    print("\n" + "\n".join(f"  {r[0]}  {r[6]:<13}{r[3]}" for r in rows))
     print(f"\nLedger: {len(rows)} rows added to ledger.csv")
     sent, message = (False, "skipped (--no-send)") if args.no_send else send_to_google(rows, bulletin)
     print(f"Google Sheet: {message}")

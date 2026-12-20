@@ -1,4 +1,4 @@
-import { h, api } from './common.js';
+import { h, api, markdown } from './common.js';
 
 const signIn = document.getElementById('login'), signUp = document.getElementById('signup'), demo = document.getElementById('demo');
 const enter = role => { location.href = role === 'admin' ? '/admin' : '/portal'; };
@@ -25,7 +25,22 @@ if (online) {
   document.getElementById('where').textContent = 'Your account is stored on our server, and chat messages go to Claude for an answer. Do not enter anything secret.';
   document.getElementById('demo-note').textContent = 'Choose an account, then type the demo password. The agency owner gives it to you.';
 }
-const wanted = new URLSearchParams(location.search).get('plan');
+let wanted = new URLSearchParams(location.search).get('plan');
+const token = location.hash.startsWith('#offer=') ? location.hash.slice(7) : '';  // from the link in a proposal email
+if (token) {
+  const box = document.getElementById('offer');
+  wanted = 'midnight';
+  box.hidden = false;
+  try {
+    const o = await api('offer', { token });
+    wanted = o.plan;
+    box.append(h('h2', {}, o.title), h('p.soft', {}, `${o.currency}${o.price} a month`), markdown(o.content), h('p', {}, 'Create an account to accept or decline it on the Proposals page.'));
+    for (const key of ['company', 'website', 'name', 'email']) signUp.elements[key].value = o[key] || '';
+    signUp.elements.offer.value = token;
+  } catch (e) {
+    box.append(h('p.error', {}, e.message));
+  }
+}
 if (wanted) {
   signUp.elements.plan.append(...plans.map(p => h('option', { value: p.id, selected: p.id === wanted }, `${p.name}, ${currency}${p.price} a month`)));
   signIn.hidden = demo.hidden = true;

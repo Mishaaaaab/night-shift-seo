@@ -12,15 +12,22 @@ Then open http://localhost:8700. The sign-in page has two demo accounts: the age
 
 | Part | What it does |
 |---|---|
-| Website | Services, five plans from €19 to €990, the team, the latest shift and a free site check |
-| Client portal | Chats with the Client Manager and the Social Media Manager, work in progress, finished results with a rating from 1 to 5, a calendar of posts to approve, a monthly report with the site score over time, plan |
-| Admin panel | A desk for each manager, tasks, clients with their reports, team with average ratings, ledger and emails. A person can take over any chat |
+| Website | Services, five plans from €19 to €990, the team, the latest shift, a free site check and a form to ask for an offer |
+| Client portal | Chats with the Client Manager and the Social Media Manager, work in progress, finished results with a rating from 1 to 5, a calendar of posts to approve, a monthly report with the site score over time, proposals to accept or decline, plan, account |
+| Admin panel: work | A task board with priorities, deadlines and filters, a card for each of the eight employees, a desk for each manager's chats, clients, posts. A person can take over any chat |
+| Admin panel: team chat | The owner talks to the Project Manager and to every employee. They answer from the database and create tasks from the chat |
+| Admin panel: sales | Leads with a score and a history, the pipeline, follow-ups, proposals from draft to accepted |
+| Admin panel: office | Reports with charts, CSV and PDF, accounts, the ledger, emails |
 
-A request travels like this: the client writes in the chat, a manager creates a task, a specialist does it, the Project Manager checks it, and a person approves it. Finished jobs go to `ledger.csv` and the Google Sheet.
+A request travels like this: the client writes in the chat, a manager creates a task, a specialist does it, the Project Manager checks it, and a person approves it.
+
+A task is Queued, In Progress, To Approve, Blocked or Completed. Two employees work at the same time, the most urgent task goes first. A task is blocked when a fact or a decision is missing, the note says which one, and the answer of the owner starts it again. Every task, post, lead score and proposal has one row in the ledger of nine columns. When its status changes, the same row changes in the Google Sheet. If Google is down, the rows wait and leave later. The sheet names clients and leads by number only.
+
+A lead comes from the form on the website, from a web search by the Lead Researcher or from the owner. The Outbound Strategist scores it and writes a proposal, the price comes from the catalog. The owner edits, approves and sends it. It goes to the client's portal, and by email only if the person agreed to get emails. An accepted proposal changes the plan of the client.
 
 A new client gets a first look at their website in the chat right away, and from the Lantern plan up a full audit. While the server runs, it checks every client's site once a day for the score chart.
 
-Emails go out through `google/Code.gs`: to the client when work is approved, if they switched it on, and to you when a client signs up or needs a person. If you set up the Google Sheet before this version, paste the new `google/Code.gs` into Apps Script, then choose Deploy > Manage deployments > Edit > New version.
+Emails go out through `google/Code.gs`: to the client when work is approved, if they switched it on, and to you when a client signs up, a lead arrives or somebody needs a person. The online version also sends the daily report at 19:00: completed, in progress, blocked, and the numbers of every employee. On your computer, send it with the button in Reports. If you set up the Google Sheet before this version, paste the new `google/Code.gs` into Apps Script, run `setup` once more, then choose Deploy > Manage deployments > Edit > New version. The rows go to a new tab, "Task Ledger", the old tab stays as it is.
 
 Started like this, the server runs on this computer only. No payment is taken. The employees answer through Claude Code and use your Claude plan, at most 80 calls a day (`AGENCY_MAX_AI_CALLS`). Posts are not published automatically. Everything is stored in `agency/data/`; delete that folder to start the demo again.
 
@@ -44,7 +51,7 @@ git clone https://github.com/Mishaaaaab/night-shift-seo.git
 bash night-shift-seo/deploy/oracle.sh
 ```
 
-The script asks for the key and the password, sets up https and prints the address of the site. Run it again to update the site. `bash night-shift-seo/deploy/set-key.sh` replaces the API key.
+The script asks for the key and the password, sets up https and prints the address of the site. Run it again to update the site. `bash night-shift-seo/deploy/set-key.sh` replaces the API key, `bash night-shift-seo/deploy/set-google.sh` connects the Google Sheet and the emails.
 
 **Render, simpler, for a short demo**
 
@@ -98,7 +105,7 @@ site_audit.py ──> 7 agents ──> Project Manager ──> ledger.csv ──
 | `site_audit.py` | Crawls the site and scores every page |
 | `run_agency.py` | Runs the agents and logs the results |
 | `google/Code.gs` | Receives the rows and sends the email |
-| `agency/` | Website, client portal and admin panel: `server.py`, `staff.py` (AI employees), `store.py` (database), `catalog.json` (plans and services) |
+| `agency/` | Website, client portal and admin panel: `server.py`, `staff.py` (AI employees), `office.py` (team chat, reports), `sales.py` (leads and proposals), `store.py` (database), `catalog.json` (plans and services) |
 | `reports/` | One folder per day, plus the reports from before the fixes |
 
 ## Setup
@@ -130,11 +137,11 @@ irm https://claude.ai/install.ps1 | iex
 python run_agency.py
 ```
 
-The email goes out every day after 19:00. To get one immediately, run `sendDailyReport` in Apps Script.
+The daily report comes from the agency website. If it did not send one by 21:00, the Google script sends a short one from the sheet.
 
 Other commands:
 
 - `python site_audit.py` shows only the crawl
 - `python run_agency.py --only technical-auditor` runs one agent
 - `python run_agency.py --no-send` runs everything without Google
-- `python -m unittest discover tests` checks the crawler and the whole path of a client through the agency, without using Claude
+- `python -m unittest discover tests` checks the crawler and the agency: the path of a client, tasks, team chat, sales, accounts and the Google Sheet, without using Claude or Google

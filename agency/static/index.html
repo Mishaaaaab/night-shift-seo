@@ -17,6 +17,7 @@
     <a href="#services">Services</a>
     <a href="#plans">Plans</a>
     <a href="#team">Team</a>
+    <a href="#offer">Get an offer</a>
     <a class="button lamp" id="enter" href="/login">Sign in</a>
   </div>
 </header>
@@ -82,6 +83,27 @@
         </ul>
         <ul class="others" id="others"></ul>
       </div>
+    </div>
+  </section>
+  <section class="section" id="offer">
+    <div class="wrap ask-grid">
+      <div class="stack">
+        <h2>Get an offer</h2>
+        <p class="soft">Tell us what you need. Our Outbound Strategist prepares a proposal, and a person reads it before it goes to you.</p>
+      </div>
+      <form class="form panel pad" id="ask">
+        <div class="two">
+          <label>Your name <input name="name" maxlength="100" autocomplete="name" required></label>
+          <label>Company <input name="company" maxlength="100" autocomplete="organization" required></label>
+          <label>Email <input name="email" type="email" maxlength="200" autocomplete="email" required></label>
+          <label>Website <input name="website" maxlength="200" placeholder="example.com" autocomplete="url"></label>
+        </div>
+        <label>What do you need? <textarea name="message" rows="4" maxlength="1000" required></textarea></label>
+        <label class="switch"><input type="checkbox" name="consent" required> <span>You may answer me by email</span></label>
+        <p class="small soft">We keep these details only to prepare your offer. An AI employee reads your message.</p>
+        <div><button class="button">Send</button></div>
+        <p id="asked" role="status"></p>
+      </form>
     </div>
   </section>
 </main>
