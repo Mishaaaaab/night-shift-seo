@@ -164,6 +164,7 @@ class Security(unittest.TestCase):
             return store.one("SELECT status, finished FROM ledger WHERE task='Daily report by email'")
         old = staff.send_to_google, store.SANDBOX, office.REPORT_HOUR
         store.SANDBOX, office.REPORT_HOUR = "", 0
+        store.run("DELETE FROM mails WHERE subject LIKE 'Agency report%'")  # another test may have sent one today
         try:
             self.assertTrue(office.report_due())
             self.assertEqual(dict(send((False, "FAILED: no connection"))), {"status": "Blocked", "finished": ""})
