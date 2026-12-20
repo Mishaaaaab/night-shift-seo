@@ -2,6 +2,7 @@
 import { h, api, tag, tone, when, plural, markdown, planCard } from './common.js';
 import { calendar, reportView, stars, dayOf } from './views.js';
 import { officePages } from './office.js';
+import { secondStep } from './secure.js';
 
 const ADMIN = location.pathname === '/admin';
 const main = document.getElementById('main'), side = document.getElementById('side'), toast = document.getElementById('toast');
@@ -22,7 +23,7 @@ function field(tagName, key, props = {}, ...children) {
 }
 
 function fail(error) {
-  if (error.status === 401) { location.href = '/login'; return; }
+  if (error.status === 401) { location.href = '/login?again'; return; }
   tell(error.message);
 }
 
@@ -189,7 +190,29 @@ function accountPage() {
       h('span', {}, 'Email me when work is ready', h('small', {}, 'To ' + data.user.email))),
     h('form.panel.pad.form', { onsubmit: submit('password', ['old', 'new'], 'The password is changed') }, h('h2', {}, 'Password'),
       h('div.two', {}, line('Current password', 'old', { type: 'password', autocomplete: 'current-password' }), line('New password', 'new', { type: 'password', minlength: 8, autocomplete: 'new-password' })),
-      h('div', {}, h('button.button.quiet', {}, 'Change password')))];
+      h('div', {}, h('button.button.quiet', {}, 'Change password'))),
+    secondStep(ui, data.user),
+    h('section.panel.pad.stack', {}, h('h2', {}, 'Your data'), h('p', {}, 'See ', h('a', { href: '/privacy' }, 'how we use your data'), '. You can take a copy of everything we keep about you, or delete it.'),
+      h('div', {}, h('a.button.quiet', { href: '/api/my-data', download: '' }, 'Download my data')),
+      h('details', { 'data-open': 'forget' }, h('summary', {}, 'Delete my account'), h('form.form', { onsubmit: async e => {
+        e.preventDefault();
+        if (confirm('Delete your account, chats, tasks, posts and proposals? This cannot be undone.') && await remove(e.target.elements, e.submitter)) location.href = '/';
+      } }, h('p', {}, 'Everything goes at once: account, chats, tasks, posts, reports and proposals. Encrypted backups keep a copy for up to 14 days.'),
+      h('label', {}, 'Password', field('input', 'forget-password', { name: 'password', type: 'password', autocomplete: 'current-password', required: true })),
+      data.user.mfa_on ? h('label', {}, 'Code from the app', field('input', 'forget-code', { name: 'code', autocomplete: 'one-time-code', maxlength: 20, required: true })) : null,
+      h('div', {}, h('button.button', {}, 'Delete everything')))))];
+}
+
+async function remove(form, button) {
+  button.disabled = true;
+  try {
+    await api('forget-me', { password: form.password.value, code: form.code?.value });
+    return true;
+  } catch (e) {
+    fail(e);
+    button.disabled = false;
+    return false;
+  }
 }
 
 // Admin panel
@@ -334,9 +357,10 @@ function newTask(who) {
 
 // Drawing
 
-const office = officePages({ data: () => data, act, button, field, drafts, draw, chatLog, composer });
+const ui = { data: () => data, act, button, field, drafts, draw, chatLog, composer };
+const office = officePages(ui);
 const pages = ADMIN ? { overview: admin.overview, 'team-chat': office['team-chat'], tasks: admin.tasks, team: admin.team, reports: office.reports, sales: office.sales,
-  desk: admin.desk, social: admin.social, clients: admin.clients, users: office.users, ledger: admin.ledger, emails: admin.emails } : portal;
+  desk: admin.desk, social: admin.social, clients: admin.clients, users: office.users, security: office.security, ledger: admin.ledger, emails: admin.emails } : portal;
 
 function draw(force) {
   const [wanted, id] = route(), page = pages[wanted] ? wanted : Object.keys(pages)[0];

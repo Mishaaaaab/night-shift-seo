@@ -41,6 +41,11 @@ else
   sudo sed -i "s|^AGENCY_HOST=.*|AGENCY_HOST=$HOST|" "$SETTINGS"
 fi
 
+# The key for the encrypted data is made once and never shown. Without it the database and the backups cannot be read.
+if ! sudo grep -q '^AGENCY_DATA_KEY=' "$SETTINGS"; then
+  printf 'AGENCY_DATA_KEY="%s"\n' "$(openssl rand -base64 32)" | sudo tee -a "$SETTINGS" >/dev/null
+fi
+
 id night-shift >/dev/null 2>&1 || sudo useradd --system --home "$APP" --shell /usr/sbin/nologin night-shift
 if [ -d "$APP/.git" ]; then sudo git -C "$APP" pull --ff-only; else sudo git clone --depth 1 "$REPO" "$APP"; fi
 sudo python3 -m venv "$APP/.venv"
@@ -66,6 +71,12 @@ NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+UMask=0077
 ReadWritePaths=$APP/agency/data
 
 [Install]

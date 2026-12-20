@@ -1,6 +1,7 @@
 // Pages of the admin panel: chat with the team, reports, sales and accounts.
 import { h, tag, when, markdown } from './common.js';
 import { dayOf, bars, columns } from './views.js';
+import { secondStep, securityPage } from './secure.js';
 
 const PROPOSAL = { Draft: 'warn', Approved: 'work', Sent: 'work', Accepted: 'ok', Rejected: 'bad' };
 const STAGE = { New: '', Contacted: 'work', Qualified: 'work', 'Proposal Sent': 'warn', Won: 'ok', Lost: 'bad' };
@@ -223,9 +224,10 @@ export function officePages(ui) {
           if (await act('admin/user', { id: u.id, action: 'edit', name: value('edit-name'), email: value('edit-email') }, e.currentTarget)) stop();
         } }, 'Save'), h('button.button.quiet', { type: 'button', onclick: stop }, 'Cancel'))))
       : h('tr', {}, h('td', {}, h('strong', {}, u.name)), h('td', {}, u.email), h('td', {}, u.role === 'admin' ? 'Boss' : 'Client, ' + u.company),
-        h('td', {}, u.disabled ? tag('Switched off', 'bad') : tag('Active', 'ok')),
+        h('td', {}, h('div.row', {}, u.disabled ? tag('Switched off', 'bad') : tag('Active', 'ok'), u.mfa_on ? tag('Code on', 'ok') : null)),
         h('td', {}, h('div.row', {}, h('button.button.quiet', { type: 'button', onclick: () => { account = u.id; Object.assign(drafts, { 'edit-name': u.name, 'edit-email': u.email }); draw(true); } }, 'Edit'),
-          u.id === d.user.id ? null : button(u.disabled ? 'Switch on' : 'Switch off', 'admin/user', { id: u.id, action: 'switch' }, '.quiet'))));
+          u.id === d.user.id ? null : button(u.disabled ? 'Switch on' : 'Switch off', 'admin/user', { id: u.id, action: 'switch' }, '.quiet'),
+          u.mfa_on && u.id !== d.user.id ? button('Switch the code off', 'admin/user', { id: u.id, action: 'mfa-off' }, '.quiet') : null)));
     return [h('h1', {}, 'Accounts'), table(['Name', 'Email', 'Role', 'Status', 'Change'], d.users.map(row), ''),
       h('form.panel.pad.form', { onsubmit: onsubmit(async (f, pressed) => {
         const body = { action: 'add', name: value('user-name'), email: value('user-email'), password: f.password.value, role: f.role.value };
@@ -239,5 +241,6 @@ export function officePages(ui) {
   }
 
   const waiting = () => D().sales.leads.filter(l => l.followups.some(f => !f.done && f.day <= dayOf(new Date()))).length + D().sales.proposals.filter(p => p.status === 'Draft').length;
-  return { 'team-chat': ['Team chat', team], reports: ['Reports', reports], sales: ['Sales', sales, waiting], users: ['Accounts', users] };
+  return { 'team-chat': ['Team chat', team], reports: ['Reports', reports], sales: ['Sales', sales, waiting], users: ['Accounts', users],
+    security: ['Security', () => securityPage(ui, { table, facts, line, pdf }, secondStep(ui, D().user))] };
 }

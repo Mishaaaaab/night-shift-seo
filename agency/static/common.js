@@ -14,10 +14,14 @@ export function h(tag, props = {}, ...children) {
   return el;
 }
 
+// The panel asks for news all the time. Only a click, a key or scrolling keeps the session open.
+let active = Date.now();
+for (const what of ['pointerdown', 'keydown', 'scroll']) addEventListener(what, () => { active = Date.now(); }, { passive: true, capture: true });
+
 export async function api(path, data) {
   let response;
   try {
-    response = await fetch('/api/' + path, data === undefined ? {} : { method: 'POST', body: JSON.stringify(data) });
+    response = await fetch('/api/' + path, data === undefined ? { headers: Date.now() - active < 60000 ? { 'X-Active': '1' } : {} } : { method: 'POST', body: JSON.stringify(data) });
   } catch {
     throw new Error('The agency server is not running. Start it and try again.');
   }

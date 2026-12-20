@@ -123,7 +123,7 @@ def send_to_google(rows, bulletin, mail=None):
     body = json.dumps({"token": token, "tasks": rows, "bulletin": bulletin, **({"mail": mail} if mail else {})}).encode()
     request = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
     try:
-        with urllib.request.urlopen(request, timeout=60) as r:
+        with urllib.request.urlopen(request, timeout=60) as r:  # nosec B310 - the address comes from the owner's own settings
             answer = json.loads(r.read())
     except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
         return False, f"FAILED: {type(e).__name__}. Check the web app address and its access setting"

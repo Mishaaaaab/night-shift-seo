@@ -18,7 +18,17 @@
     <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
     <button class="button">Sign in</button>
     <p class="error" role="alert"></p>
+    <p id="why" class="soft" role="status" hidden>You were signed out, because nothing happened for an hour or the session ended. Please sign in again.</p>
     <p>New here? <a href="/login?plan=midnight">Create an account</a></p>
+  </form>
+  <form id="code" hidden>
+    <h1>Enter your code</h1>
+    <p>Open the authenticator app on your phone and type the six digits for Night Shift SEO. A recovery code works too.</p>
+    <input type="hidden" name="ticket">
+    <label>Code <input name="code" autocomplete="one-time-code" maxlength="20" required></label>
+    <button class="button">Continue</button>
+    <p class="error" role="alert"></p>
+    <p><a href="/login">Start again</a></p>
   </form>
   <form id="signup" hidden>
     <h1>Create an account</h1>
@@ -34,7 +44,7 @@
     <label class="switch"><input type="checkbox" name="notify"> <span>Email me when work is ready</span></label>
     <button class="button">Create account</button>
     <p class="error" role="alert"></p>
-    <p class="soft small">Student project: no payment is taken. <span id="where">The data stays on this computer, and chat messages go to Claude for an answer.</span></p>
+    <p class="soft small">Student project: no payment is taken. <a href="/privacy">How we use your data</a>. <span id="where">The data stays on this computer, and chat messages go to Claude for an answer.</span></p>
     <p>Have an account? <a href="/login">Sign in</a></p>
   </form>
   <aside class="demo" id="demo">

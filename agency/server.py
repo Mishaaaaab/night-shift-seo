@@ -20,21 +20,27 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import guard
 import office
 import sales
 import staff
 import store
+import vault
 from store import one, rows, run
 
 PUBLIC = store.PUBLIC_HOST
 PORT = int(os.environ.get("AGENCY_PORT") or os.environ.get("PORT") or "8700")
-BIND = "0.0.0.0" if "RENDER" in os.environ else "127.0.0.1"  # elsewhere a web server on the same machine stands in front
+BIND = "0.0.0.0" if "RENDER" in os.environ else "127.0.0.1"  # elsewhere a web server on the same machine stands in front # nosec B104 - Render needs it, elsewhere only this machine
 HOSTS = {PUBLIC} if PUBLIC else {f"localhost:{PORT}", f"127.0.0.1:{PORT}"}
 ORIGINS = {f"https://{PUBLIC}"} if PUBLIC else {f"http://{h}" for h in HOSTS}
 STATIC = store.HERE / "static"
-PAGES = {"/": "index.html", "/login": "login.html", "/portal": "app.html", "/admin": "app.html"}
+PAGES = {"/": "index.html", "/login": "login.html", "/portal": "app.html", "/admin": "app.html", "/privacy": "privacy.html"}
 TYPES = {".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml"}
-CSP = "default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com"
+CSP = ("default-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; "
+       "object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
+SAFE = [("X-Content-Type-Options", "nosniff"), ("X-Frame-Options", "DENY"), ("Content-Security-Policy", CSP), ("Referrer-Policy", "no-referrer"),
+        ("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()"), ("Cross-Origin-Opener-Policy", "same-origin"),
+        ("Cross-Origin-Resource-Policy", "same-origin")] + ([("Strict-Transport-Security", "max-age=31536000")] if PUBLIC else [])
 
 
 class Refused(Exception):
@@ -136,15 +142,77 @@ def offer(user, data):
 
 
 def login(user, data):
+    """First step: email and password. The second step follows only for accounts that use an authenticator app."""
     email, password = text(data, "email", 200), text(data, "password", 200)
-    door = "login " + email.lower()
-    if limited(door, 10, 900, add=False):
+    known = one("SELECT id FROM users WHERE email=?", email.lower())
+    whose = f"Account {known['id']}" if known else "Unknown email"  # what a visitor typed stays out of the log
+    doors = {"login " + email.lower(): 10, "login from " + guard.here.ip: 30}
+    if any(limited(door, most, 900, add=False) for door, most in doors.items()):
         raise Refused("Too many wrong passwords. Try again in 15 minutes", 429)
     found = store.check_login(email, password)
     if not found:
-        limited(door, 10, 900)
+        for door in doors:
+            limited(door, 30, 900)
+        blocked = any(limited(door, most, 900, add=False) for door, most in doors.items())
+        guard.note("Sign-in blocked" if blocked else "Wrong password", f"{whose}. No more tries for 15 minutes" if blocked else whose, level="alert" if blocked else "warn")
         raise Refused("Wrong email or password", 401)
+    if found["mfa_on"]:
+        return {"mfa": vault.ticket("sign-in", [found["id"], store.digest(found["password"])], 300)}
+    return enter(found, "Password")
+
+
+def enter(found, how):
+    guard.note("Signed in", how, found)
     return {"_session": store.start_session(found["id"]), "role": found["role"]}
+
+
+def right_code(user_id, data):
+    """Checks a code from the authenticator app. Five wrong codes close the door for 15 minutes."""
+    if limited(f"code {user_id}", 5, 900, add=False):
+        raise Refused("Too many wrong codes. Try again in 15 minutes", 429)
+    if not guard.check_code(user_id, text(data, "code", 20)):
+        limited(f"code {user_id}", 5, 900)
+        blocked = limited(f"code {user_id}", 5, 900, add=False)
+        guard.note("Sign-in blocked" if blocked else "Wrong sign-in code", f"Account {user_id}", level="alert" if blocked else "warn")
+        raise Refused("This code is not right. Wait for the next one and try again")
+
+
+def login_code(user, data):
+    """Second step: the code. The ticket proves that the password was right less than five minutes ago."""
+    values = vault.open_ticket("sign-in", text(data, "ticket", 1000))
+    found = one("SELECT * FROM users WHERE id=? AND disabled=0 AND mfa_on=1", values[0]) if values else None
+    if not found or store.digest(found["password"]) != values[1]:
+        raise Refused("This took too long. Enter your password again", 410)
+    right_code(found["id"], data)
+    return enter(found, "Password and code")
+
+
+def same_person(user, data):
+    """Asks for the password once more before something important."""
+    if limited(f"password {user['id']}", 10, 900):
+        raise Refused("Too many tries. Try again in 15 minutes", 429)
+    if not store.check_login(user["email"], text(data, "password", 200)):
+        raise Refused("The password is wrong")
+
+
+def mfa(user, data):
+    """Sign-in with a code from an authenticator app: start shows the key, on checks the first code, off needs both."""
+    action = data.get("action")
+    if action == "on":
+        if user["mfa_on"]:
+            raise Refused("The second step is already on")
+        right_code(user["id"], data)
+        codes = guard.switch_on(user["id"])
+        run("DELETE FROM sessions WHERE user_id=?", user["id"])
+        return {"codes": codes, "_session": store.start_session(user["id"])}
+    if action not in ("start", "off") or (action == "start") == bool(user["mfa_on"]):
+        raise Refused("Unknown action")
+    same_person(user, data)
+    if action == "start":
+        return guard.prepare_mfa(user)
+    right_code(user["id"], data)
+    guard.switch_off(user["id"])
+    return {}
 
 
 def signup(user, data):
@@ -275,15 +343,33 @@ def account(user, data):
 def new_password(user, data):
     """Changes the own password. All other devices are signed out."""
     old, new = text(data, "old", 200), text(data, "new", 200)
-    if limited(f"password {user['id']}", 10, 900):
-        raise Refused("Too many tries. Try again in 15 minutes", 429)
-    if not store.check_login(user["email"], old):
-        raise Refused("The current password is wrong")
+    same_person(user, {"password": old})
     if len(new) < 8:
         raise Refused("The password needs at least 8 characters")
     run("UPDATE users SET password=? WHERE id=?", store.hash_password(new), user["id"])
     run("DELETE FROM sessions WHERE user_id=?", user["id"])
     return {"_session": store.start_session(user["id"])}
+
+
+def my_data(user):
+    """Everything we keep about the client, for the "Download my data" link (GDPR, articles 15 and 20)."""
+    c = user["client_id"]
+    leads = rows("SELECT name, company, email, website, source, message, consent, score, reason, status, created FROM leads WHERE client_id=?", c)
+    return {"made": store.now(), "account": {k: user[k] for k in ("name", "email")}, "company": one("SELECT * FROM clients WHERE id=?", c), "requests": leads,
+            **{t: rows(f"SELECT * FROM {t} WHERE client_id=? ORDER BY id", c) for t in ("messages", "posts", "scores", "mails")},  # nosec B608 - names come from our code, values go in as ?
+            "tasks": rows("SELECT id, title, brief, status, CASE status WHEN 'done' THEN result ELSE '' END result, rating, feedback, created, updated FROM tasks WHERE client_id=?", c),
+            "proposals": rows("SELECT id, title, plan, price, content, status, created FROM proposals WHERE client_id=? AND status IN ('Sent','Accepted','Rejected')", c)}
+
+
+def forget_me(user, data):
+    """Deletes the account and everything about the client (GDPR, article 17)."""
+    if user["email"] in {u["email"] for u in demo(None, None)}:
+        raise Refused("The demo account stays, because other visitors use it. Create your own account to try this")
+    same_person(user, data)
+    if user["mfa_on"]:
+        right_code(user["id"], data)
+    store.forget_client(user["client_id"])
+    return {}
 
 
 def set_notify(user, data):
@@ -328,7 +414,8 @@ def admin(user, data):
     return {"user": user, "clients": clients, "tasks": tasks, "team": team, "prefix": store.PREFIX, "priorities": store.PRIORITIES,
             "numbers": office.numbers(), "boss": boss, "thinking": sorted(office.thinking), "sales": sales.everything(), "plans": store.CATALOG["plans"],
             "sheet": staff.sheet["state"], "reports": rows("SELECT * FROM daily_reports ORDER BY day DESC LIMIT 30"),
-            "users": rows("SELECT u.id, u.name, u.email, u.role, u.disabled, c.company FROM users u LEFT JOIN clients c ON c.id=u.client_id ORDER BY u.role, u.id"),
+            "security": guard.state(),
+            "users": rows("SELECT u.id, u.name, u.email, u.role, u.disabled, u.mfa_on, c.company FROM users u LEFT JOIN clients c ON c.id=u.client_id ORDER BY u.role, u.id"),
             "posts": rows("SELECT p.*, c.company FROM posts p JOIN clients c ON c.id=p.client_id ORDER BY p.id DESC"),
             "ledger": rows("SELECT ref, time, assigned_by, agent, task, priority, status, link, finished FROM ledger ORDER BY id DESC LIMIT 200"),
             "mails": rows("SELECT m.created, m.recipient, m.subject, m.status FROM mails m ORDER BY m.id DESC LIMIT 50"),
@@ -448,9 +535,7 @@ def admin_lead_action(user, data):
         if not sales.in_background(lead["id"], *work):
             raise Refused("The Outbound Strategist is already working on this lead")
     elif action == "delete":  # a person may ask us to forget them
-        for table in ("lead_events", "followups", "proposals"):
-            run(f"DELETE FROM {table} WHERE lead_id=?", lead["id"])
-        run("DELETE FROM leads WHERE id=?", lead["id"])
+        store.forget_lead(lead["id"])
     else:
         raise Refused("Unknown action")
     return {}
@@ -466,17 +551,17 @@ def admin_proposal(user, data):
         if not 1 <= price <= 100_000:
             raise Refused("Enter a price from 1 to 100000")
         moved = run("UPDATE proposals SET title=?, price=?, content=?, status='Draft', updated=? WHERE id=? AND status IN ('Draft','Approved')",
-                    text(data, "title", 120), price, text(data, "content", 6000), store.now(), p["id"])
+                    text(data, "title", 120), price, vault.seal(text(data, "content", 6000)), store.now(), p["id"])
     elif action == "approve":
         moved = run("UPDATE proposals SET status='Approved', updated=? WHERE id=? AND status='Draft'", store.now(), p["id"])
     elif action == "reject":
         moved = run("UPDATE proposals SET status='Rejected', updated=? WHERE id=? AND status IN ('Draft','Approved')", store.now(), p["id"])
     elif action == "send":
         try:
-            sales.send_proposal(p, user["name"])
+            where = sales.send_proposal(p, user["name"])
         except ValueError as e:
             raise Refused(str(e))
-        return {}
+        return {"where": where}
     else:
         raise Refused("Unknown action")
     if not moved:
@@ -519,6 +604,10 @@ def admin_user(user, data):
             raise Refused("You cannot switch off your own account")
         run("UPDATE users SET disabled=? WHERE id=?", int(not target["disabled"]), target["id"])
         run("DELETE FROM sessions WHERE user_id=?", target["id"])
+    elif action == "mfa-off":  # the person lost the phone and the recovery codes
+        if target["id"] == user["id"]:
+            raise Refused("Switch it off for yourself on the Security page, with a code")
+        guard.switch_off(target["id"])
     else:
         raise Refused("Unknown action")
     return {}
@@ -608,7 +697,8 @@ def admin_summary(user, data):
 
 # Path: (role that may call it, function)
 GET = {"/api/catalog": (None, catalog), "/api/demo": (None, demo), "/api/portal": ("client", portal), "/api/admin": ("admin", admin)}
-POST = {"/api/audit": (None, free_audit), "/api/login": (None, login), "/api/signup": (None, signup),
+POST = {"/api/audit": (None, free_audit), "/api/login": (None, login), "/api/login-code": (None, login_code), "/api/mfa": ("any", mfa),
+        "/api/forget-me": ("client", forget_me), "/api/signup": (None, signup),
         "/api/send": ("client", send), "/api/post": ("client", decide_post), "/api/plan": ("client", change_plan),
         "/api/post-day": ("client", move_post), "/api/rate": ("client", rate), "/api/notify": ("client", set_notify),
         "/api/admin/send": ("admin", admin_send), "/api/admin/pause": ("admin", admin_pause), "/api/admin/task": ("admin", admin_task),
@@ -618,6 +708,27 @@ POST = {"/api/audit": (None, free_audit), "/api/login": (None, login), "/api/sig
         "/api/admin/chat": ("admin", admin_chat), "/api/admin/report": ("admin", admin_report), "/api/admin/lead": ("admin", admin_lead),
         "/api/admin/find": ("admin", admin_find), "/api/admin/lead-action": ("admin", admin_lead_action),
         "/api/admin/proposal": ("admin", admin_proposal), "/api/admin/user": ("admin", admin_user)}
+
+# What the audit log says about every action, and which choices it may note down. Texts that people wrote, passwords and codes never go in.
+ACTIONS = {"/api/signup": ("Account created", "plan"), "/api/send": ("Chat message", "desk"), "/api/post": ("Post decided", "id decision"),
+           "/api/plan": ("Plan changed", "plan"), "/api/post-day": ("Post moved", "id day"), "/api/rate": ("Work rated", "id rating"),
+           "/api/notify": ("Email setting changed", "on"), "/api/lead": ("Offer asked on the website", ""), "/api/proposal": ("Proposal answered by the client", "id accept"),
+           "/api/account": ("Profile changed", ""), "/api/password": ("Password changed", ""), "/api/mfa": ("Second sign-in step", "action"),
+           "/api/forget-me": ("Account and data deleted", ""), "/api/admin/send": ("Chat message to a client", "client desk"),
+           "/api/admin/pause": ("Chat taken over or given back", "client paused"), "/api/admin/task": ("Task assigned", "agent priority deadline client"),
+           "/api/admin/task-action": ("Task decision", "id action"), "/api/admin/post": ("Post decision", "id action"), "/api/admin/summary": ("Monthly summary", "client month"),
+           "/api/admin/chat": ("Chat with an employee", "agent"), "/api/admin/report": ("Daily report sent", ""), "/api/admin/lead": ("Lead added", "client"),
+           "/api/admin/find": ("Lead search started", ""), "/api/admin/lead-action": ("Lead changed", "lead action status kind day on"),
+           "/api/admin/proposal": ("Proposal decision", "id action price"), "/api/admin/user": ("Account changed by the Boss", "id action role client")}
+
+
+def log_action(path, user, data, result):
+    """Who did what. The result can add the number of a new record or where a proposal went."""
+    if path in ACTIONS:
+        label, keys = ACTIONS[path]
+        made = {"new id" if k == "id" else k: v for k, v in result.items() if k in ("id", "where")} if isinstance(result, dict) else {}
+        found = {**{k: data[k] for k in keys.split() if type(data.get(k)) in (str, int, bool) and data[k] != ""}, **made}
+        guard.note(label, ", ".join(f"{k}: {v}"[:80] for k, v in found.items()), user)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -633,8 +744,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def reply(self, code, body, kind, extra=()):
         self.send_response(code)
-        for key, value in [("Content-Type", kind + "; charset=utf-8"), ("Content-Length", str(len(body))), ("Cache-Control", "no-store"),
-                           ("X-Content-Type-Options", "nosniff"), ("X-Frame-Options", "DENY"), ("Content-Security-Policy", CSP), *extra]:
+        for key, value in [("Content-Type", kind + "; charset=utf-8"), ("Content-Length", str(len(body))), ("Cache-Control", "no-store"), *SAFE, *extra]:
             self.send_header(key, value)
         self.end_headers()
         self.wfile.write(body)
@@ -642,17 +752,35 @@ class Handler(BaseHTTPRequestHandler):
     def cookie(self, value, age):
         return [("Set-Cookie", f"session={value}; HttpOnly; SameSite=Strict; Path=/; Max-Age={age}{'; Secure' if PUBLIC else ''}")]
 
-    def api(self, route, data):
-        role, action = route
-        user = store.session_user(self.token())
-        if role and (not user or role not in ("any", user["role"])):
+    def visitor(self, role, path):
+        """The signed-in person, when the role fits. Every request is checked here, whatever the page shows."""
+        user = store.session_user(self.token(), active=self.command == "POST" or self.headers.get("X-Active") == "1")
+        if role and not user:
             raise Refused("Please sign in", 401)
+        if role and role not in ("any", user["role"]):
+            if not limited(f"denied {user['id']}", 20, 3600):
+                guard.note("Access denied", f"A {user['role']} asked for {path[:100]}", user, level="warn")
+            raise Refused("Please sign in", 401)
+        return user
+
+    def api(self, route, path, data):
+        role, action = route
+        user = self.visitor(role, path)
         result, extra = action(user, data), []
+        if self.command == "POST":
+            log_action(path, user, data, result)
+        elif path == "/api/admin" and not limited(f"seen {self.token()}", 1, 3600):
+            guard.note("Panel opened", "Clients, chats, leads and proposals were shown", user)
         if isinstance(result, dict) and "_session" in result:
             extra = self.cookie(result.pop("_session"), store.SESSION_DAYS * 86400)
         self.reply(200, json.dumps(result, ensure_ascii=False).encode(), "application/json", extra)
 
+    def download(self, name, body, kind):
+        self.reply(200, body, kind, [("Content-Disposition", f'attachment; filename="{name}"')])
+
     def guarded(self, work):
+        # On the server the request comes through Caddy, which puts the real address of the visitor last.
+        guard.here.ip = self.headers.get("X-Forwarded-For", "").split(",")[-1].strip()[:45] if PUBLIC else self.client_address[0]
         try:
             path = urlparse(self.path).path
             if path == "/health":  # the hosting asks this, under any name
@@ -676,15 +804,18 @@ class Handler(BaseHTTPRequestHandler):
 
     def get(self, path):
         if path in GET:
-            return self.api(GET[path], {})
+            return self.api(GET[path], path, {})
+        if path == "/api/my-data":
+            user = self.visitor("client", path)
+            guard.note("Own data downloaded", "", user)
+            return self.download(f"my-data-{date.today()}.json", json.dumps(my_data(user), ensure_ascii=False, indent=1).encode(), "application/json")
         if path.startswith("/api/admin/export/") and path.endswith(".csv"):
-            user = store.session_user(self.token())
-            if not user or user["role"] != "admin":
-                raise Refused("Please sign in", 401)
-            name = path.removeprefix("/api/admin/export/").removesuffix(".csv")
-            return self.reply(200, csv_file(name), "text/csv", [("Content-Disposition", f'attachment; filename="{name}-{date.today()}.csv"')])
+            user, name = self.visitor("admin", path), path.removeprefix("/api/admin/export/").removesuffix(".csv")
+            body = csv_file(name)
+            guard.note("Data exported", name, user)
+            return self.download(f"{name}-{date.today()}.csv", body, "text/csv")
         if path in ("/portal", "/admin"):
-            user = store.session_user(self.token())
+            user = store.session_user(self.token(), active=True)
             if not user or user["role"] != {"/portal": "client", "/admin": "admin"}[path]:
                 return self.reply(302, b"", "text/html", [("Location", "/login")])
         name = PAGES.get(path, path[1:])
@@ -702,6 +833,9 @@ class Handler(BaseHTTPRequestHandler):
         if self.headers.get("Origin") not in ORIGINS:
             raise Refused("Unknown origin", 403)
         if path == "/api/logout":
+            user = store.session_user(self.token())
+            if user:
+                guard.note("Signed out", "", user)
             store.end_session(self.token())
             return self.reply(200, b"{}", "application/json", self.cookie("", 0))
         if path not in POST:
@@ -712,7 +846,7 @@ class Handler(BaseHTTPRequestHandler):
             data = None
         if not isinstance(data, dict):
             raise Refused("Expected JSON")
-        self.api(POST[path], data)
+        self.api(POST[path], path, data)
 
 
 class Server(ThreadingHTTPServer):
@@ -729,10 +863,12 @@ if __name__ == "__main__":
     except OSError:
         sys.exit(f"Port {PORT} is busy. The agency is probably already running: http://localhost:{PORT}")
     store.seed()
+    guard.alarm = lambda subject, body: staff.email(0, "owner", subject, body)
     staff.recover()
     if not store.SANDBOX or PUBLIC:
         threading.Thread(target=staff.watch, daemon=True).start()
         threading.Thread(target=staff.sync_sheet, daemon=True).start()
+        threading.Thread(target=guard.every_night, daemon=True).start()
     if PUBLIC:
         threading.Thread(target=office.every_evening, daemon=True).start()
     print(f"Night Shift SEO is open at {staff.link('/')}\nStop it with Ctrl+C.")

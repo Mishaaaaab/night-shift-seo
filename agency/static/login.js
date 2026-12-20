@@ -1,6 +1,6 @@
 import { h, api, markdown } from './common.js';
 
-const signIn = document.getElementById('login'), signUp = document.getElementById('signup'), demo = document.getElementById('demo');
+const signIn = document.getElementById('login'), signUp = document.getElementById('signup'), demo = document.getElementById('demo'), second = document.getElementById('code');
 const enter = role => { location.href = role === 'admin' ? '/admin' : '/portal'; };
 
 function connect(form, path) {
@@ -10,7 +10,12 @@ function connect(form, path) {
     button.disabled = true;
     error.textContent = '';
     try {
-      enter((await api(path, Object.fromEntries(new FormData(form)))).role);
+      const answer = await api(path, Object.fromEntries(new FormData(form)));
+      if (!answer.mfa) { enter(answer.role); return; }
+      second.elements.ticket.value = answer.mfa;
+      signIn.hidden = demo.hidden = true;
+      second.hidden = false;
+      second.elements.code.focus();
     } catch (e) {
       error.textContent = e.message;
       button.disabled = false;
@@ -19,6 +24,8 @@ function connect(form, path) {
 }
 connect(signIn, 'login');
 connect(signUp, 'signup');
+connect(second, 'login-code');
+document.getElementById('why').hidden = !new URLSearchParams(location.search).has('again');
 
 const { plans, currency, public: online } = await api('catalog');
 if (online) {

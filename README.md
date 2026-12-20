@@ -29,7 +29,7 @@ A new client gets a first look at their website in the chat right away, and from
 
 Emails go out through `google/Code.gs`: to the client when work is approved, if they switched it on, and to you when a client signs up, a lead arrives or somebody needs a person. The online version also sends the daily report at 19:00: completed, in progress, blocked, and the numbers of every employee. On your computer, send it with the button in Reports. If you set up the Google Sheet before this version, paste the new `google/Code.gs` into Apps Script, run `setup` once more, then choose Deploy > Manage deployments > Edit > New version. The rows go to a new tab, "Task Ledger", the old tab stays as it is.
 
-Started like this, the server runs on this computer only. No payment is taken. The employees answer through Claude Code and use your Claude plan, at most 80 calls a day (`AGENCY_MAX_AI_CALLS`). Posts are not published automatically. Everything is stored in `agency/data/`; delete that folder to start the demo again.
+Started like this, the server runs on this computer only. No payment is taken. The employees answer through Claude Code and use your Claude plan, at most 80 calls a day (`AGENCY_MAX_AI_CALLS`). Posts are not published automatically. Everything is stored in `agency/data/`, the encryption key too; delete that folder to start the demo again.
 
 The demo client, Night Heron Coffee, is fictional. The inbox and leads in `data/` are sample data.
 
@@ -51,7 +51,7 @@ git clone https://github.com/Mishaaaaab/night-shift-seo.git
 bash night-shift-seo/deploy/oracle.sh
 ```
 
-The script asks for the key and the password, sets up https and prints the address of the site. Run it again to update the site. `bash night-shift-seo/deploy/set-key.sh` replaces the API key, `bash night-shift-seo/deploy/set-google.sh` connects the Google Sheet and the emails.
+The script asks for the key and the password, makes the key for the encrypted data, sets up https and prints the address of the site. Run it again to update the site. `bash night-shift-seo/deploy/set-key.sh` replaces the API key, `bash night-shift-seo/deploy/set-google.sh` connects the Google Sheet and the emails.
 
 **Render, simpler, for a short demo**
 
@@ -61,9 +61,39 @@ On [render.com](https://render.com) choose New > Blueprint, pick this repository
 |---|---|
 | `ANTHROPIC_API_KEY` | Claude API key |
 | `AGENCY_DEMO_PASSWORD` | Password of the two demo accounts |
+| `AGENCY_DATA_KEY` | Key for the encrypted data, made by the script. Keep a copy in a password manager: without it the database and the backups cannot be read |
 | `AGENCY_HOST` | Public address without `https://`. Render sets its own |
 | `AGENCY_MAX_AI_CALLS` | AI calls a day for everyone together. One client gets at most half |
 | `AGENCY_MODEL` | Claude model, `claude-opus-5-5` if not set. `claude-sonnet-5-5` costs half as much |
+
+## Security
+
+| Part | How it works | Where |
+|---|---|---|
+| Passwords | scrypt with a salt for every account. 10 wrong passwords for one account, or 30 from one address, close the door for 15 minutes | `store.py`, `server.py` |
+| Second sign-in step | A code from an authenticator app (TOTP, RFC 6238) and eight recovery codes. Every account switches it on by itself, on the Security or Account page | `guard.py` |
+| Sessions | Random token, only its SHA-256 hash is stored. Cookie: HttpOnly, Secure, SameSite=Strict. Ends after 60 minutes without activity, or 7 days | `store.py` |
+| Data at rest | AES-256-GCM for chat messages, lead contacts, notes, proposals, email addresses in the mail log and the keys of the second step | `vault.py` |
+| Data on the way | https with a Let's Encrypt certificate, HSTS | `deploy/oracle.sh`, `server.py` |
+| Roles | Every request is checked on the server. A client gets only rows with their own number | `server.py` |
+| Audit log | Sign-ins, tasks, chats, decisions, exports, AI calls. Every entry is signed with HMAC-SHA256 together with the one before it, so a changed entry shows | `guard.py` |
+| Backups | One encrypted copy a night, 14 are kept | `guard.py`, `deploy/guard.sh` |
+| Privacy | Notice at `/privacy`, a copy of own data, deletion of the account, old data deleted by itself | `server.py`, `guard.py` |
+| AI employees | Only the Lead Researcher has tools, and only web search and page reading. Nothing reaches a client or a lead before a person approves it, except the chat | `.installed.json`, `staff.py` |
+
+What stays readable in the database file: account emails (needed to find the account at sign-in), company names, task texts and posts. The backups are encrypted as a whole.
+
+To change the data key on the server, put a new one in front of the old one in `/etc/night-shift.env`, with a comma between them, and restart. Everything is encrypted again with the first key. Remove the old key after the backups made with it are gone.
+
+```bash
+bash night-shift-seo/deploy/guard.sh list            # encrypted copies
+bash night-shift-seo/deploy/guard.sh restore NAME    # puts one back, the present state is saved first
+bash night-shift-seo/deploy/guard.sh mfa-off EMAIL   # for an owner who lost the phone and the recovery codes
+```
+
+GitHub runs the tests, a scan of the code (bandit), of the packages (pip-audit) and of the whole history for secrets (gitleaks) after every push.
+
+On your own computer encryption and the QR code need two packages: `pip install cryptography segno`. Without them the site works, and the Security page says that the data is not encrypted.
 
 ## Why we use our own employees
 
@@ -105,12 +135,12 @@ site_audit.py ──> 7 agents ──> Project Manager ──> ledger.csv ──
 | `site_audit.py` | Crawls the site and scores every page |
 | `run_agency.py` | Runs the agents and logs the results |
 | `google/Code.gs` | Receives the rows and sends the email |
-| `agency/` | Website, client portal and admin panel: `server.py`, `staff.py` (AI employees), `office.py` (team chat, reports), `sales.py` (leads and proposals), `store.py` (database), `catalog.json` (plans and services) |
+| `agency/` | Website, client portal and admin panel: `server.py`, `staff.py` (AI employees), `office.py` (team chat, reports), `sales.py` (leads and proposals), `store.py` (database), `vault.py` (cryptography), `guard.py` (audit log, sign-in codes, backups), `catalog.json` (plans and services) |
 | `reports/` | One folder per day, plus the reports from before the fixes |
 
 ## Setup
 
-You need Python 3.10 or newer. There is nothing to install with pip for the version on your computer.
+You need Python 3.10 or newer. The version on your computer runs without pip packages, only encryption needs two (see Security).
 
 **1. Claude Code.** Install it in PowerShell, open a new window, run `claude` and sign in.
 
@@ -144,4 +174,4 @@ Other commands:
 - `python site_audit.py` shows only the crawl
 - `python run_agency.py --only technical-auditor` runs one agent
 - `python run_agency.py --no-send` runs everything without Google
-- `python -m unittest discover tests` checks the crawler and the agency: the path of a client, tasks, team chat, sales, accounts and the Google Sheet, without using Claude or Google
+- `python -m unittest discover tests` checks the crawler and the agency: the path of a client, tasks, team chat, sales, accounts, the Google Sheet and the security, without using Claude or Google

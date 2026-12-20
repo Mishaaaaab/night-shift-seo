@@ -9,6 +9,8 @@ import sqlite3
 import threading
 from datetime import datetime, timedelta
 
+import vault
+
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
 # AGENCY_DATA moves the data to another folder, for example in tests. Nothing is sent to Google then.
@@ -21,9 +23,13 @@ PREFIX = "NS" if PUBLIC_HOST else "PC"
 CATALOG = json.loads((HERE / "catalog.json").read_text(encoding="utf-8"))
 PLANS = {p["id"]: p for p in CATALOG["plans"]}
 SESSION_DAYS = 7
+IDLE_MINUTES = 60  # without a click or a key press the session ends
 PRIORITIES = ["High", "Normal", "Low"]
 BOSS = "Boss"
 lock = threading.RLock()
+# Columns that are encrypted in the file. insert() does it by itself, an UPDATE needs vault.seal().
+SEALED = {"messages": ["text"], "leads": ["name", "email", "message", "reason"], "lead_events": ["text"], "followups": ["note"],
+          "proposals": ["content"], "mails": ["recipient"], "users": ["mfa_secret"]}
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS clients(id INTEGER PRIMARY KEY, company TEXT, website TEXT, about TEXT, plan TEXT,
@@ -49,13 +55,17 @@ CREATE TABLE IF NOT EXISTS followups(id INTEGER PRIMARY KEY, lead_id INTEGER, da
 CREATE TABLE IF NOT EXISTS proposals(id INTEGER PRIMARY KEY, lead_id INTEGER, client_id INTEGER, plan TEXT, title TEXT, price INTEGER,
   content TEXT, status TEXT DEFAULT 'Draft', token TEXT DEFAULT '', sent TEXT DEFAULT '', created TEXT, updated TEXT);
 CREATE TABLE IF NOT EXISTS daily_reports(day TEXT PRIMARY KEY, subject TEXT, text TEXT, created TEXT);
+CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY AUTOINCREMENT, time TEXT, who TEXT, role TEXT, action TEXT, detail TEXT, ip TEXT,
+  level TEXT, prev TEXT, mac TEXT);
 """
 # Columns added after the first version. A database that is already in use gets them at the next start.
 ADDED = {"clients": {"notify": "INTEGER DEFAULT 0"}, "posts": {"day": "TEXT DEFAULT ''"},
          "tasks": {"rating": "INTEGER DEFAULT 0", "feedback": "TEXT DEFAULT ''", "priority": "TEXT DEFAULT 'Normal'",
                    "deadline": "TEXT DEFAULT ''", "assigned_by": "TEXT DEFAULT ''", "kind": "TEXT DEFAULT ''",
                    "go": "INTEGER DEFAULT 0", "after": "INTEGER DEFAULT 0", "started": "TEXT DEFAULT ''", "finished": "TEXT DEFAULT ''"},
-         "users": {"disabled": "INTEGER DEFAULT 0"},
+         "users": {"disabled": "INTEGER DEFAULT 0", "mfa_on": "INTEGER DEFAULT 0", "mfa_secret": "TEXT DEFAULT ''",
+                   "mfa_codes": "TEXT DEFAULT ''", "mfa_step": "INTEGER DEFAULT 0"},
+         "sessions": {"seen": "TEXT DEFAULT ''"},
          "ledger": {"ref": "TEXT DEFAULT ''", "assigned_by": "TEXT DEFAULT ''", "priority": "TEXT DEFAULT 'Normal'",
                     "link": "TEXT DEFAULT ''", "finished": "TEXT DEFAULT ''", "changes": "INTEGER DEFAULT 1", "synced": "INTEGER DEFAULT 0"}}
 # What an older database needs after it got the new columns. Safe to run at every start.
@@ -66,6 +76,7 @@ UPDATE tasks SET assigned_by=CASE source WHEN 'chat' THEN 'Client Manager' WHEN 
 UPDATE ledger SET ref='OLD-' || id, synced=1, finished=time, assigned_by='Project Manager',
   status=CASE status WHEN 'Done' THEN 'Completed' WHEN 'Failed' THEN 'Blocked' ELSE status END WHERE ref='';
 CREATE UNIQUE INDEX IF NOT EXISTS ledger_ref ON ledger(ref);
+UPDATE sessions SET seen=datetime('now','localtime') WHERE seen='';
 """
 
 
@@ -75,8 +86,10 @@ def now():
 
 def connect():
     DATA.mkdir(parents=True, exist_ok=True)
+    vault.load(DATA, PUBLIC_HOST)
     c = sqlite3.connect(DATA / "agency.db", check_same_thread=False, isolation_level=None)
     c.row_factory = sqlite3.Row
+    c.execute("PRAGMA secure_delete=ON")  # deleted data is overwritten in the file
     c.executescript(SCHEMA)
     for table, columns in ADDED.items():
         known = {r["name"] for r in c.execute(f"PRAGMA table_info({table})")}
@@ -84,7 +97,24 @@ def connect():
             if name not in known:
                 c.execute(f"ALTER TABLE {table} ADD COLUMN {name} {kind}")
     c.executescript(UPGRADE)
+    protect(c)
     return c
+
+
+def protect(c):
+    """Encrypts what is still readable or was encrypted with an older key."""
+    changed = 0
+    for table, columns in SEALED.items() if vault.ready else ():
+        for column in columns:
+            for row_id, value in c.execute(f"SELECT id, {column} FROM {table} WHERE {column}!='' AND {column} NOT LIKE ?", (vault.current() + "%",)).fetchall():  # nosec B608 - names come from our code, values go in as ?
+                try:
+                    text = vault.unseal(value, strict=True)
+                except ValueError as e:  # never write over data that a forgotten key could still open
+                    raise SystemExit(f"{table}.{column}, row {row_id}: {e}. Put the old key back into AGENCY_DATA_KEY, after the new one and a comma.")
+                c.execute(f"UPDATE {table} SET {column}=? WHERE id=?", (vault.seal(text), row_id))  # nosec B608 - names come from our code, values go in as ?
+                changed += 1
+    if changed:
+        c.execute("VACUUM")  # no readable rest stays in the file
 
 
 db = connect()
@@ -92,7 +122,7 @@ db = connect()
 
 def rows(sql, *args):
     with lock:
-        return [dict(r) for r in db.execute(sql, args).fetchall()]
+        return [{k: vault.unseal(r[k]) for k in r.keys()} for r in db.execute(sql, args).fetchall()]
 
 
 def one(sql, *args):
@@ -108,7 +138,10 @@ def run(sql, *args):
 
 
 def insert(table, **values):
-    return run(f"INSERT INTO {table}({','.join(values)}) VALUES({','.join('?' * len(values))})", *values.values())
+    for column in SEALED.get(table, ()):
+        if column in values:
+            values[column] = vault.seal(values[column])
+    return run(f"INSERT INTO {table}({','.join(values)}) VALUES({','.join('?' * len(values))})", *values.values())  # nosec B608 - names come from our code, values go in as ?
 
 
 # Accounts
@@ -135,13 +168,20 @@ def digest(token):
 def start_session(user_id):
     token = secrets.token_urlsafe(32)
     expires = (datetime.now() + timedelta(days=SESSION_DAYS)).strftime("%Y-%m-%d %H:%M:%S")
-    insert("sessions", token=digest(token), user_id=user_id, expires=expires)
+    insert("sessions", token=digest(token), user_id=user_id, expires=expires, seen=now())
     return token
 
 
-def session_user(token):
-    return one("SELECT u.id, u.name, u.email, u.role, u.client_id FROM sessions s JOIN users u ON u.id=s.user_id "
-               "WHERE s.token=? AND s.expires>? AND u.disabled=0", digest(token), now()) if token else None
+def session_user(token, active=False):
+    """The person behind a session. active means that the person did something, not only that the page is open."""
+    if not token:
+        return None
+    key, idle = digest(token), (datetime.now() - timedelta(minutes=IDLE_MINUTES)).strftime("%Y-%m-%d %H:%M:%S")
+    user = one("SELECT u.id, u.name, u.email, u.role, u.client_id, u.mfa_on, s.seen FROM sessions s JOIN users u ON u.id=s.user_id "
+               "WHERE s.token=? AND s.expires>? AND s.seen>? AND u.disabled=0", key, now(), idle)
+    if user and active and user["seen"] < now():
+        run("UPDATE sessions SET seen=? WHERE token=?", now(), key)
+    return user and {k: v for k, v in user.items() if k != "seen"}
 
 
 def end_session(token):
@@ -170,6 +210,24 @@ def greet_social(client_id):
             f"Hello! I look after social media for {client['company']}. What would you like to post about first?")
 
 
+def forget_lead(lead_id):
+    for table in ("lead_events", "followups", "proposals"):
+        run(f"DELETE FROM {table} WHERE lead_id=?", lead_id)  # nosec B608 - names come from our code, values go in as ?
+    run("DELETE FROM leads WHERE id=?", lead_id)
+
+
+def forget_client(client_id):
+    """Deletes a client and everything about them. The ledger keeps only which employee worked and when."""
+    with lock:
+        for lead in rows("SELECT id FROM leads WHERE client_id=?", client_id):
+            forget_lead(lead["id"])
+        run("DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE client_id=?)", client_id)
+        for table in ("users", "messages", "tasks", "posts", "scores", "summaries", "mails", "proposals"):
+            run(f"DELETE FROM {table} WHERE client_id=?", client_id)  # nosec B608 - names come from our code, values go in as ?
+        run("UPDATE ledger SET task='Deleted at the request of the client', link='', client_id=0, synced=0 WHERE client_id=?", client_id)
+        run("DELETE FROM clients WHERE id=?", client_id)
+
+
 # Work
 
 def record(ref, agent, task, status, client_id=0, assigned_by=BOSS, priority="Normal", link="", finished=""):
@@ -187,7 +245,7 @@ def say(client_id, desk, sender, author, text):
 def usage(client):
     """How much of the monthly plan is used."""
     month, plan = now()[:7] + "%", PLANS[client["plan"]]
-    count = lambda table, skip: one(f"SELECT COUNT(*) n FROM {table} WHERE client_id=? AND created LIKE ? AND status!=?",
+    count = lambda table, skip: one(f"SELECT COUNT(*) n FROM {table} WHERE client_id=? AND created LIKE ? AND status!=?",  # nosec B608 - names come from our code, values go in as ?
                                     client["id"], month, skip)["n"]
     tasks, posts = count("tasks", "cancelled"), count("posts", "rejected")
     tasks -= one("SELECT COUNT(*) n FROM tasks WHERE client_id=? AND created LIKE ? AND source='welcome' AND status!='cancelled'",

@@ -9,6 +9,7 @@ from urllib.parse import urlparse
 
 import staff
 import store
+import vault
 from store import insert, now, one, rows, run
 
 STAGES = ["New", "Contacted", "Qualified", "Proposal Sent", "Won", "Lost"]
@@ -94,7 +95,7 @@ def in_background(lead_id, work, *args):
 def score_lead(lead_id, payer):
     lead = one("SELECT * FROM leads WHERE id=?", lead_id)
     r = staff.think(payer, role(SCORE), facts(lead), shape(score=integer, reason=string, qualified={"type": "boolean"}, next_step=string, days=integer))
-    run("UPDATE leads SET score=?, reason=?, updated=? WHERE id=?", max(0, min(100, r["score"])), r["reason"][:600], now(), lead_id)
+    run("UPDATE leads SET score=?, reason=?, updated=? WHERE id=?", max(0, min(100, r["score"])), vault.seal(r["reason"][:600]), now(), lead_id)
     event(lead_id, TITLE, f"Score {max(0, min(100, r['score']))}: {r['reason'][:600]}")
     follow_up(lead_id, max(1, min(14, r["days"])), "Email" if lead["email"] else "Call", r["next_step"], TITLE)
     if r["qualified"] and lead["status"] == "New":
@@ -181,6 +182,7 @@ def send_proposal(p, who):
     stage(lead["id"], "Proposal Sent", who)
     follow_up(lead["id"], 3, "Email" if lead["email"] else "Call", f"Ask if there are questions about proposal {p['id']}", TITLE)
     log_proposal(p["id"])
+    return " and ".join(where)
 
 
 def by_token(token):

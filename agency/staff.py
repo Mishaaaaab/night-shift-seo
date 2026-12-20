@@ -10,6 +10,7 @@ import time
 from datetime import date, timedelta
 from urllib.parse import urlparse
 
+import guard
 import store
 from claude_api import ask_api
 
@@ -44,6 +45,9 @@ def think(client_id, agent, prompt, schema=None):
         store.run("INSERT OR IGNORE INTO ai_calls VALUES(?,0)", key)
         if not store.run("UPDATE ai_calls SET count=count+1 WHERE day=? AND count<?", key, limit):
             raise RuntimeError(f"The daily limit of {limit} AI calls is used up")
+    payer = f"client {client_id}" if client_id and client_id != "leads" else "website form" if client_id else "our agency"
+    name = TEAM[agent["name"]]["title"] if agent["name"] in TEAM else agent["name"]
+    guard.note("AI call", f"For {payer}. Tools: {', '.join(agent['tools']) or 'none'}", who=name, role="AI employee")
     with slots:
         return (ask_api if store.PUBLIC_HOST else ask_claude)(agent, prompt, schema)
 
@@ -270,6 +274,7 @@ def log_task(task_id):
     status = "Cancelled" if t["status"] == "cancelled" else STATUS[t["status"]]
     store.record(str(task_id), TEAM[t["agent"]]["title"], f"{t['title']} ({who(t['client_id'])})", status, t["client_id"], t["assigned_by"],
                  t["priority"], link(f"/admin#tasks/{task_id}"), t["finished"])
+    guard.note("Task status", f"{store.PREFIX}-{task_id}: {status}. Assigned by {t['assigned_by']}", who=TEAM[t["agent"]]["title"], role="AI employee")
 
 
 def log_post(post_id):
@@ -282,7 +287,7 @@ def log_post(post_id):
 def move_task(task_id, allowed, **values):
     """Changes a task and its ledger row together. False when the task is no longer in an allowed status."""
     values["updated"] = store.now()
-    moved = store.run(f"UPDATE tasks SET {', '.join(k + '=?' for k in values)} WHERE id=? AND status IN ({','.join('?' * len(allowed))})",
+    moved = store.run(f"UPDATE tasks SET {', '.join(k + '=?' for k in values)} WHERE id=? AND status IN ({','.join('?' * len(allowed))})",  # nosec B608 - names come from our code, values go in as ?
                       *values.values(), task_id, *allowed)
     if moved:
         log_task(task_id)

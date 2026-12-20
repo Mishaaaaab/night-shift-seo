@@ -13,5 +13,7 @@ services:
         sync: false
       - key: AGENCY_DEMO_PASSWORD
         sync: false
+      - key: AGENCY_DATA_KEY  # make one with: openssl rand -base64 32
+        sync: false
       - key: AGENCY_MAX_AI_CALLS
         value: "60"
